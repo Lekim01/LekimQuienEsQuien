@@ -110,6 +110,42 @@ img{-webkit-user-drag:none;user-select:none}
 #emblem .front span{font-size:1.2rem}
 .dealing #board,.dealing #actions{pointer-events:none}
 .card.flying{position:relative;z-index:5}
+.deckTag{display:flex;justify-content:center;margin-top:10px;min-width:0}
+.deckTag:empty{display:none}
+.cover{position:relative;display:block;width:var(--size,180px);aspect-ratio:1;flex:none;border-radius:12px;overflow:hidden;border:3px solid var(--accent);background:var(--line);padding:0}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover span{position:absolute;left:0;right:0;bottom:0;padding:0 4px 4px;text-align:center;color:#fff;font-weight:900;line-height:1.15;font-size:calc(var(--size,180px)/9);overflow-wrap:anywhere;
+  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 0 6px #000}
+#gameTag{margin:0}
+#gameTag .cover{--size:78px;border-width:2px;border-radius:8px}
+#gameTag .cover span{font-size:10px;letter-spacing:-.2px;padding:0 1px 1px}
+.gallery{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:12px;max-height:46vh;overflow-y:auto;padding:4px}
+.gallery .cover{--size:150px;border-color:var(--line);cursor:pointer}
+.gallery .cover.sel{border-color:var(--accent);box-shadow:0 0 14px var(--accent)}
+.edit img{cursor:grab;-webkit-user-drag:element}
+.edit.over{outline:3px dashed var(--accent);outline-offset:2px;border-radius:10px}
+.move{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;margin-top:3px}
+.edit .move button{position:static;background:var(--panel);border:1px solid var(--line);padding:.1em .9em}
+textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--line);border-radius:10px;padding:.6em .8em;width:100%;resize:vertical}
+.player{position:relative}
+.bubble{position:absolute;left:50%;top:30%;translate:-50% -50%;z-index:6;background:#fff;color:#1c1f30;border-radius:18px;padding:4px 10px;text-align:center;font-weight:900;white-space:nowrap;box-shadow:0 4px 16px #000a;pointer-events:none;animation:bubble .35s cubic-bezier(.2,1.7,.4,1)}
+.bubble big{display:block;font-size:2rem;line-height:1.1}
+@keyframes bubble{from{scale:.2}}
+.norm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.7rem;line-height:1.2;color:var(--accent);cursor:pointer}
+.pinfo .norm{white-space:normal}
+.pinfo button{padding:.2em .5em;font-size:.75rem;background:var(--bad);border-color:var(--bad);color:#200;margin-top:3px}
+#myNorm{flex:none;text-align:center;font-weight:700;font-size:.9rem;border:2px dashed var(--accent);border-radius:10px;padding:4px 8px}
+#actions .react{max-width:150px}
+.opt{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.opt select{flex:1;width:auto}
+.opt input{width:auto;transform:scale(1.4)}
+.info{margin:8px 0;white-space:pre-line;max-height:18vh;overflow-y:auto}
+.edit .move button.has{background:var(--accent);color:#222}
+.edit .move button{padding:.1em .5em}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:16px 0}
+.step{flex:1;min-width:0;text-align:center;font-weight:800;overflow-wrap:anywhere;animation:rise .7s cubic-bezier(.2,1.4,.4,1) backwards}
+.step div{background:var(--accent);color:#222;border-radius:10px 10px 0 0;font-size:2rem;display:grid;place-items:center}
+@keyframes rise{from{opacity:0;transform:translateY(60px)}}
 </style>
 </head>
 <body>
@@ -131,12 +167,13 @@ img{-webkit-user-drag:none;user-select:none}
     <h2>Crear una partida</h2>
     <p class="soft">Elige o crea una baraja. Solo la necesita quien crea la sala.</p>
     <div class="row" style="margin-top:10px">
-      <select id="deckSelect"></select>
+      <select id="deckSelect" class="hidden"></select>
       <button id="newDeck">Nueva</button>
       <button id="editDeck">Editar</button>
       <button id="importBtn">Importar</button>
       <input type="file" id="importFile" accept=".json" class="hidden">
     </div>
+    <div id="homeDecks" class="gallery"></div>
     <button class="primary" id="hostBtn" style="width:100%;margin-top:12px">Crear sala</button>
   </div>
 </section>
@@ -144,9 +181,18 @@ img{-webkit-user-drag:none;user-select:none}
 <section id="edit" class="screen hidden">
   <div class="panel">
     <h2>Tu baraja</h2>
-    <input id="deckName" maxlength="30" placeholder="Nombre de la baraja">
+    <input id="deckName" maxlength="30" placeholder="Título: ¿de qué trata la baraja? (ej. Animales)">
+    <div id="editTag" class="deckTag"></div>
     <div id="drop">📥 Arrastra aquí tus imágenes o pulsa para elegirlas</div>
     <input type="file" id="files" accept="image/*" multiple class="hidden">
+    <p class="soft">Normas para el Modo normas (opcional, una por línea)</p>
+    <textarea id="deckNorms" rows="4" placeholder="No puedes preguntar por el color del pelo&#10;No puedes decir «hombre» ni «mujer»" style="margin:6px 0 12px"></textarea>
+    <div class="row" style="margin-bottom:10px">
+      <input id="stripText" placeholder="Texto a quitar de los nombres (ej. _retrato)">
+      <button id="stripBtn">Quitar de todos</button>
+    </div>
+    <p class="soft">El orden de aquí es el del tablero. Arrastra las imágenes o usa ◀ ▶.
+      <button id="sortBtn" style="margin-left:6px;padding:.2em .8em">Ordenar A-Z</button></p>
     <p class="soft" id="count"></p>
     <div id="editor"></div>
   </div>
@@ -164,25 +210,35 @@ img{-webkit-user-drag:none;user-select:none}
     <div class="code" id="roomCode"></div>
     <button id="copyCode" style="display:block;margin:8px auto">Copiar código</button>
   </div>
+  <div id="lobbyTag" class="deckTag" style="margin-bottom:14px"></div>
   <div class="panel"><h2>Jugadores</h2><div id="lobbyList"></div></div>
   <div class="panel hidden" id="hostControls">
-    <div class="row"><select id="lobbyDeck"></select><button class="primary" id="startBtn">Empezar ronda</button></div>
+    <label class="opt">⏱️ Tiempo por turno
+      <select id="optTime"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="90">1 minuto y medio</option><option value="120">2 minutos</option><option value="0">Sin tiempo</option></select></label>
+    <label class="opt"><input type="checkbox" id="optNorms"> 📜 Modo normas (cada jugador recibe una al azar)</label>
+    <div class="row"><select id="lobbyDeck" class="hidden"></select><button class="primary" id="startBtn" style="width:100%">Empezar ronda</button></div>
+    <div id="lobbyDecks" class="gallery"></div>
   </div>
   <p class="soft" id="waiting" style="text-align:center">Esperando a que empiece quien creó la sala…</p>
   <button id="lobbyLeave" style="display:block;margin:12px auto">Abandonar partida</button>
 </section>
 
 <section id="game" class="hidden">
-  <div id="top"><div id="banner"></div></div>
+  <div id="top"><div id="gameTag" class="deckTag"></div><div id="banner"></div></div>
   <div id="players"></div>
   <div id="timer"><div id="bar"></div></div>
+  <div id="myNorm" class="hidden"></div>
   <div id="boardWrap"><div id="board"></div></div>
   <div id="actions">
     <button id="passBtn">Preguntar</button>
     <button id="guessBtn" class="primary">Adivinar</button>
+    <button class="react hidden" data-r="yes">👍 Sí</button>
+    <button class="react hidden" data-r="no">👎 No</button>
+    <button class="react hidden" data-r="idk">🤷 No sé</button>
+    <button id="podiumBtn" class="hidden">🏆 Ver podio</button>
     <button id="nextBtn" class="primary hidden">Otra ronda</button>
     <button id="restartBtn" class="hidden">Reiniciar partida</button>
-    <button id="lobbyBtn" class="hidden">Cambiar baraja</button>
+    <button id="lobbyBtn" class="hidden">Baraja y ajustes</button>
     <button id="leaveBtn" class="hidden">Abandonar partida</button>
   </div>
 </section>
@@ -195,11 +251,13 @@ img{-webkit-user-drag:none;user-select:none}
   <h2>Opciones de sonido</h2>
   <label>Botones <input type="range" data-vol="click" min="0" max="100"></label>
   <label>Girar y repartir cartas <input type="range" data-vol="flip" min="0" max="100"></label>
-  <label>Avisos (turno y acierto) <input type="range" data-vol="alert" min="0" max="100"></label>
+  <label>Avisos (turno, acierto y fallo) <input type="range" data-vol="alert" min="0" max="100"></label>
   <label>Música del menú <input type="range" data-vol="music" min="0" max="100"></label>
+  <label>Música de la partida <input type="range" data-vol="gameMusic" min="0" max="100"></label>
   <button class="primary" id="optionsClose">Cerrar</button>
 </div></div>
 <audio id="music" loop preload="auto"><source src="Tadashii_goshikku_NANASHI.wav"><source src="Tadashii_goshikku_NANASHI.mp3"></audio>
+<audio id="gameMusic" loop preload="auto" src="Musica_partida.mp3"></audio>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -212,21 +270,35 @@ function toast(t){ $('toast').textContent=t; $('toast').classList.remove('hidden
 const uid = () => Math.random().toString(36).slice(2,10);
 
 /* ---------- Sonidos (archivos .mp3 junto a index.html) ---------- */
-const SOUNDS={flip:'card-voltear.mp3', click:'ui-click.mp3', win:'Adivinado.mp3', turn:'tu_turno.mp3'};
+const SOUNDS={flip:'card-voltear.mp3', click:'ui-click.mp3', win:'Adivinado.mp3', fail:'Fallar.mp3', turn:'tu_turno.mp3'};
 const AC=window.AudioContext||window.webkitAudioContext, audio=AC?new AC():null, buffers={};
 if(audio) for(const [k,f] of Object.entries(SOUNDS))
   fetch(f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>audio.decodeAudioData(b)).then(b=>buffers[k]=b).catch(()=>{});
-const vol={click:70,flip:70,alert:80,music:40};
+const vol={click:70,flip:70,alert:80,music:40,gameMusic:30};
 try{ Object.assign(vol,JSON.parse(localStorage.getItem('qeqVol'))); }catch(e){}
-const music=$('music'); let musicGain=null;
-function setMusicVolume(){ const v=vol.music/100; if(musicGain) musicGain.gain.value=v; else music.volume=v; }
-function syncMusic(){
-  const want=vol.music>0 && $('game').classList.contains('hidden');
-  if(!want) return music.pause();
-  if(!musicGain && audio && location.protocol!=='file:'){ musicGain=audio.createGain(); audio.createMediaElementSource(music).connect(musicGain); musicGain.connect(audio.destination); }
-  setMusicVolume(); if(music.paused) music.play().catch(()=>{});
+const TRACKS=['music','gameMusic'], gains={};
+const level = id => vol[id]/100;
+function setMusicVolume(){ for(const id of TRACKS){ if(gains[id]) gains[id].gain.value=level(id); else $(id).volume=level(id); } }
+function connectTrack(id){
+  if(gains[id] || !audio || location.protocol==='file:') return;
+  gains[id]=audio.createGain(); audio.createMediaElementSource($(id)).connect(gains[id]); gains[id].connect(audio.destination); $(id).volume=1;
 }
-function unlock(){ if(audio && audio.state!=='running') audio.resume(); syncMusic(); }
+function syncMusic(){
+  const active=$('game').classList.contains('hidden')?'music':'gameMusic';
+  for(const id of TRACKS){
+    const m=$(id);
+    if(id!==active || !vol[id]){ m.pause(); continue; }
+    connectTrack(id); setMusicVolume(); if(m.paused) m.play().catch(()=>{});
+  }
+}
+let primed=false;
+function unlock(){
+  if(audio && audio.state!=='running') audio.resume();
+  syncMusic();
+  if(primed) return; primed=true;
+  // los móviles solo dejan sonar más tarde lo que ya se "tocó" con un gesto
+  for(const id of TRACKS){ const m=$(id); if(m.paused){ m.muted=true; m.play().then(()=>{ m.pause(); m.muted=false; syncMusic(); }).catch(()=>{ m.muted=false; primed=false; }); } }
+}
 addEventListener('pointerdown',unlock,true); addEventListener('keydown',unlock,true);
 function play(k){
   const v=vol[k==='click'||k==='flip'?k:'alert']/100; if(!v) return;
@@ -236,7 +308,7 @@ function play(k){
 document.querySelectorAll('[data-vol]').forEach(i=>{
   i.value=vol[i.dataset.vol];
   i.oninput=()=>{ vol[i.dataset.vol]=+i.value; try{ localStorage.setItem('qeqVol',JSON.stringify(vol)); }catch(e){} setMusicVolume(); syncMusic(); };
-  i.onchange=()=>{ const k=i.dataset.vol; if(k!=='music') play(k==='alert'?'turn':k); };
+  i.onchange=()=>{ const k=i.dataset.vol; if(!TRACKS.includes(k)) play(k==='alert'?'turn':k); };
 });
 $('gear').onclick=()=>$('options').classList.remove('hidden');
 $('optionsClose').onclick=()=>$('options').classList.add('hidden');
@@ -257,34 +329,137 @@ async function dbOp(mode, fn){
   const db=await dbp; if(!db) return null;
   return new Promise((res,rej)=>{ const tx=db.transaction('decks',mode); const r=fn(tx.objectStore('decks')); tx.oncomplete=()=>res(r.result); tx.onerror=()=>rej(tx.error); });
 }
-async function loadDecks(selected){
-  memory = (await dbOp('readonly',s=>s.getAll())) || memory;
+let remote = [];   // mazos subidos al repositorio (Mazo_*.json)
+const allDecks = () => remote.concat(memory);
+const validCards = d => Array.isArray(d.cards) && d.cards.every(c=>typeof c.name==='string' && String(c.img).startsWith('data:image/'));
+const loading={};
+async function getDeck(id){
+  const d=allDecks().find(d=>d.id===id);
+  if(!d || d.cards) return d;
+  if(!loading[d.id]) loading[d.id]=fetch(encodeURIComponent(d.file)).then(r=>r.json()).then(j=>{
+    if(!validCards(j)) throw 0;
+    d.cards=j.cards; d.norms=String(j.norms||'');
+    if(j.name && j.name!=='Mi baraja') d.name=String(j.name).slice(0,30);
+    fillSelects(); return d;
+  }).catch(()=>{ delete loading[d.id]; toast('No se pudo cargar el mazo '+d.file); });
+  return loading[d.id];
+}
+function fillSelects(selected){
   for(const id of ['deckSelect','lobbyDeck']){
     const s=$(id), prev=selected||s.value; s.innerHTML='';
-    if(!memory.length) s.append(new Option('(Aún no hay barajas)',''));
-    memory.forEach(d=>s.append(new Option(`${d.name} (${d.cards.length})`,d.id)));
-    if(memory.some(d=>d.id===prev)) s.value=prev;
+    if(!allDecks().length) s.append(new Option('(Aún no hay barajas)',''));
+    allDecks().forEach(d=>s.append(new Option(`${d.remote?'⭐ ':''}${d.name}${d.cards?` (${d.cards.length})`:''}`,d.id)));
+    if(allDecks().some(d=>d.id===prev)) s.value=prev;
   }
+  fillGallery('deckSelect','homeDecks'); fillGallery('lobbyDeck','lobbyDecks');
+}
+function cover(d,tag){
+  const c=el(tag||'div','cover'), card=d.cards&&d.cards.length&&d.cards[d.emblem??emblemOf(d.cards)];
+  if(card){ const im=el('img'); im.src=card.img; im.alt=''; im.draggable=false; c.append(im); }
+  c.append(el('span','',d.name)); return c;
+}
+/* Galería de barajas: el desplegable oculto guarda cuál está elegida */
+function fillGallery(selectId,boxId){
+  const s=$(selectId), box=$(boxId), top=box.scrollTop; box.innerHTML='';
+  if(!allDecks().length) box.append(el('p','soft','Aún no hay barajas. Pulsa «Nueva» para crear una.'));
+  allDecks().forEach(d=>{
+    const b=cover(d,'button'); if(d.id===s.value) b.classList.add('sel');
+    b.title=d.cards?`${d.name} (${d.cards.length} fichas)`:d.name;
+    b.onclick=()=>{ s.value=d.id; fillGallery(selectId,boxId); s.onchange&&s.onchange(); };
+    box.append(b);
+  });
+  box.scrollTop=top;
+}
+async function loadDecks(selected){
+  memory = (await dbOp('readonly',s=>s.getAll())) || memory;
+  fillSelects(selected);
+}
+/* En GitHub Pages busca los archivos Mazo_*.json del repositorio */
+async function loadRemote(){
+  if(!location.hostname.endsWith('.github.io')) return;
+  const owner=location.hostname.split('.')[0], repo=location.pathname.split('/')[1]||location.hostname;
+  try{
+    const res=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/`);
+    if(!res.ok) return;
+    remote=(await res.json()).filter(f=>/^mazo[_ -].*\.json$/i.test(f.name))
+      .sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}))
+      .map(f=>({id:'repo:'+f.name, file:f.name, remote:true, cards:null,
+        name:f.name.replace(/\.json$/i,'').replace(/^mazo[_ -]+(\d+[_ -]+)?/i,'').replace(/_/g,' ')}));
+    fillSelects();
+    for(const d of remote) await getDeck(d.id);   // para mostrar sus emblemas
+  }catch(e){}
+}
+function deckTag(box,d){
+  box.innerHTML='';
+  if(d && d.cards && d.cards.length) box.append(cover(d));
+}
+function stripNames(cards,text){
+  const t=text.toLowerCase(); let n=0;
+  cards.forEach(c=>{
+    const before=c.name; let name=before;
+    for(let i; (i=name.toLowerCase().indexOf(t))>=0;) name=name.slice(0,i)+name.slice(i+t.length);
+    if(before.length===20 && name===before)   // nombres que la versión anterior cortó a 20 letras
+      for(let k=t.length-1;k>1;k--) if(name.toLowerCase().endsWith(t.slice(0,k))){ name=name.slice(0,-k); break; }
+    name=name.trim();
+    if(name && name!==before){ c.name=name; n++; }
+  });
+  return n;
 }
 let draft;
 function openEditor(deck){
   draft = deck ? structuredClone(deck) : {id:uid(), name:'', cards:[]};
-  $('deckName').value=draft.name; renderEditor(); show('edit');
+  if(draft.remote){ draft.id=uid(); delete draft.remote; delete draft.file; }  // se edita una copia
+  $('deckName').value=draft.name; $('deckNorms').value=draft.norms||''; renderEditor(); show('edit');
 }
 function renderEditor(){
   $('editor').innerHTML='';
   $('count').textContent=`${draft.cards.length} fichas · Pulsa ★ para elegir el emblema`;
+  editTag();
   draft.cards.forEach((c,i)=>{
     const d=el('div','edit'), img=el('img'), inp=el('input'), del=el('button','','✕');
     const star=el('button','star','★'); star.title='Usar como emblema de la baraja';
     if(i===emblemOf(draft.cards)) d.classList.add('emblem');
     star.onclick=()=>{ draft.cards.forEach(x=>delete x.emblem); c.emblem=true; renderEditor(); };
-    img.src=c.img; inp.value=c.name; inp.maxLength=20; inp.oninput=()=>c.name=inp.value;
+    img.src=c.img; inp.value=c.name; inp.maxLength=60; inp.oninput=()=>c.name=inp.value;
     del.onclick=()=>{ draft.cards.splice(i,1); renderEditor(); };
-    d.append(img,inp,star,del); $('editor').append(d);
+    img.draggable=true;
+    img.ondragstart=e=>{ dragFrom=i; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',String(i)); };
+    img.ondragend=()=>{ dragFrom=null; };
+    d.ondragover=e=>{ if(dragFrom===null) return; e.preventDefault(); d.classList.add('over'); };
+    d.ondragleave=()=>d.classList.remove('over');
+    d.ondrop=e=>{ if(dragFrom===null) return; e.preventDefault(); const from=dragFrom; dragFrom=null; moveCard(from,i); };
+    const nav=el('div','move'), left=el('button','','◀'), right=el('button','','▶');
+    left.title='Mover antes'; right.title='Mover después';
+    left.disabled=i===0; right.disabled=i===draft.cards.length-1;
+    left.onclick=()=>moveCard(i,i-1); right.onclick=()=>moveCard(i,i+1);
+    const note=el('button',c.info?'has':'','📝'); note.title='Descripción (opcional)';
+    note.onclick=()=>editInfo(c);
+    nav.append(left,el('span','soft',String(i+1)),note,right);
+    d.append(img,inp,star,del,nav); $('editor').append(d);
   });
 }
 const emblemOf = cards => Math.max(0,cards.findIndex(c=>c.emblem));
+let dragFrom=null;
+function openBox(kind){ const box=$('modalBox'); box.innerHTML=''; box.dataset.kind=kind; box.className='box'; $('modal').classList.remove('hidden'); return box; }
+const closeBox=()=>$('modal').classList.add('hidden');
+function editInfo(c){
+  const box=openBox('info'), t=el('textarea'), ok=el('button','primary','Aceptar');
+  t.rows=5; t.maxLength=400; t.value=c.info||''; t.placeholder='Quién es, qué hace en la historia…';
+  ok.onclick=()=>{ c.info=t.value.trim(); if(!c.info) delete c.info; closeBox(); renderEditor(); };
+  box.append(el('h2','',c.name), t, ok);
+}
+function moveCard(from,to){
+  if(from===to || to<0 || to>=draft.cards.length) return;
+  draft.cards.splice(to,0,...draft.cards.splice(from,1)); renderEditor();
+}
+$('sortBtn').onclick=()=>{ draft.cards.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true,sensitivity:'base'})); renderEditor(); };
+function editTag(){ deckTag($('editTag'),{name:$('deckName').value.trim()||'Mi baraja',cards:draft.cards}); }
+$('deckName').oninput=editTag;
+$('stripBtn').onclick=()=>{
+  const t=$('stripText').value; if(!t) return toast('Escribe el texto que quieres quitar');
+  const n=stripNames(draft.cards,t); renderEditor();
+  toast(n?`Cambiados ${n} nombres. Pulsa «Guardar».`:'Ningún nombre contiene ese texto');
+};
 function shrink(file){
   return new Promise((res,rej)=>{
     const url=URL.createObjectURL(file), img=new Image();
@@ -301,7 +476,7 @@ function shrink(file){
 async function addFiles(list){
   let failed=0;
   for(const f of list){
-    try{ const img=await shrink(f); draft.cards.push({name:f.name.replace(/\.[^.]+$/,'').slice(0,20), img}); }
+    try{ const img=await shrink(f); draft.cards.push({name:f.name.replace(/\.[^.]+$/,'').slice(0,60), img}); }
     catch(e){ failed++; }
   }
   renderEditor();
@@ -314,12 +489,14 @@ $('drop').ondragover=()=>$('drop').classList.add('over');
 $('drop').ondragleave=()=>$('drop').classList.remove('over');
 $('drop').ondrop=e=>{ $('drop').classList.remove('over'); addFiles([...e.dataTransfer.files]); };
 $('saveDeck').onclick=async()=>{
+  draft.norms=$('deckNorms').value.trim();
   draft.name=$('deckName').value.trim()||'Mi baraja';
   try{ await dbOp('readwrite',s=>s.put(draft)); }catch(e){ toast('No se pudo guardar en el navegador. Exporta la baraja.'); }
   memory=memory.filter(d=>d.id!==draft.id).concat(structuredClone(draft));
   await loadDecks(draft.id); show('home');
 };
 $('exportDeck').onclick=()=>{
+  draft.norms=$('deckNorms').value.trim();
   draft.name=$('deckName').value.trim()||'Mi baraja';
   const a=el('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
   a.download=draft.name.replace(/[^\p{L}\p{N} _-]/gu,'')+'.json'; a.click();
@@ -331,13 +508,14 @@ $('deleteDeck').onclick=async()=>{
 };
 $('backHome').onclick=()=>show('home');
 $('newDeck').onclick=()=>openEditor();
-$('editDeck').onclick=()=>{ const d=memory.find(d=>d.id===$('deckSelect').value); d?openEditor(d):toast('Primero crea una baraja'); };
+$('editDeck').onclick=async()=>{ const d=await getDeck($('deckSelect').value); d?openEditor(d):toast('Primero crea una baraja'); };
+$('lobbyDeck').onchange=()=>{ if(G) setTag(); };
 $('importBtn').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{
   try{
     const d=JSON.parse(await e.target.files[0].text());
-    if(!Array.isArray(d.cards) || !d.cards.every(c=>typeof c.name==='string' && String(c.img).startsWith('data:image/'))) throw 0;
-    openEditor({id:uid(), name:String(d.name||'Baraja'), cards:d.cards});
+    if(!validCards(d)) throw 0;
+    openEditor({id:uid(), name:String(d.name||'Baraja'), cards:d.cards, norms:String(d.norms||'')});
   }catch(err){ toast('Ese archivo no es una baraja válida'); }
   e.target.value='';
 };
@@ -348,7 +526,11 @@ let deck=null;          // baraja de la ronda en este dispositivo
 let view=null;          // estado que ve este dispositivo
 let G=null;             // estado completo (solo anfitrión)
 let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, code='';
-const TURN_MS=60000, DEAL_MS=3200;
+const DEAL_MS=3200;
+const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preguntar por los ojos','No puedes decir «hombre» ni «mujer»',
+  'No puedes preguntar por la ropa','Tu pregunta debe rimar','Pregunta como si fueras un personaje de la historia','No puedes preguntar por la edad','Tu pregunta solo puede tener 5 palabras'];
+const REACTS={yes:['👍','Sí'],no:['👎','No'],idk:['🤷','No sé']};
+let reactions={}, podiumShown=false;
 let turnSeen='', turnEnd=0, lastCode='';
 
 function myName(){ const n=$('name').value.trim(); if(!n) toast('Escribe tu nombre primero'); return n; }
@@ -359,7 +541,7 @@ function getToken(){
 
 $('hostBtn').onclick=()=>{
   const name=myName(); if(!name) return;
-  if(!memory.length) return toast('Primero crea una baraja');
+  if(!allDecks().length) return toast('Primero crea una baraja');
   if(typeof Peer==='undefined') return toast('No se ha podido cargar la conexión. Revisa internet y recarga.');
   $('hostBtn').disabled=true;
   const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -367,8 +549,8 @@ $('hostBtn').onclick=()=>{
   peer=new Peer(PREFIX+code);
   peer.on('open',()=>{
     isHost=true; myId=getToken(); $('lobbyDeck').value=$('deckSelect').value;
-    G={players:[{id:myId,name,score:0,on:true}], phase:'lobby', turn:null, round:0, ev:null, evN:0, deck:null, conns:{}};
-    sync();
+    G={players:[{id:myId,name,score:0,on:true}], phase:'lobby', turn:null, round:0, ev:null, evN:0, deck:null, conns:{}, opts:{time:+$('optTime').value, norms:$('optNorms').checked}};
+    sync(); setTag();
   });
   peer.on('connection',accept);
   peer.on('disconnected',()=>{ if(!peer.destroyed) peer.reconnect(); });
@@ -387,7 +569,7 @@ function accept(conn){
       if(G.deck) sendDeck(conn);
       if(G.phase==='play' && !G.turn) advance(null);
       sync();
-    } else if(pid && ['choose','pass','guess','flips'].includes(m.type)) action(pid,m);
+    } else if(pid && ['choose','pass','guess','flips','react','caught'].includes(m.type)) action(pid,m);
   });
   const gone=()=>{
     if(!pid || G.conns[pid]!==conn) return;
@@ -401,8 +583,8 @@ function accept(conn){
 }
 
 function sendDeck(conn){
-  conn.send({type:'deckStart', id:G.deck.id, n:G.deck.cards.length, emblem:emblemOf(G.deck.cards)});
-  G.deck.cards.forEach((c,i)=>conn.send({type:'card', i, name:c.name, img:c.img}));
+  conn.send({type:'deckStart', id:G.deck.id, n:G.deck.cards.length, emblem:emblemOf(G.deck.cards), name:G.deck.name});
+  G.deck.cards.forEach((c,i)=>conn.send({type:'card', i, name:c.name, img:c.img, info:c.info||''}));
 }
 
 const pending = () => G.players.filter(p=>p.on && p.secret!=null && !p.done);
@@ -411,38 +593,78 @@ function advance(fromId){
   const n=G.players.length, start=G.players.findIndex(p=>p.id===fromId);
   for(let k=1;k<=n;k++){
     const p=G.players[(start+k)%n];
-    if(p.on && p.secret!=null && !p.done){ G.turn=p.id; G.phase='play'; G.turnN=(G.turnN||0)+1; G.mode=null; G.deadline=Math.max(Date.now(),G.dealUntil||0)+TURN_MS; return; }
+    if(p.on && p.secret!=null && !p.done){ G.turn=p.id; G.phase='play'; G.turnN=(G.turnN||0)+1; G.mode=null; G.turnMs=G.opts.time*1000; G.deadline=G.turnMs?Math.max(Date.now(),G.dealUntil||0)+G.turnMs:Infinity; return; }
   }
   G.turn=null; checkEnd();
 }
 
-function startRound(){
-  const d=memory.find(d=>d.id===$('lobbyDeck').value) || G.deck;
+/* Emblema y título que ve todo el mundo en la sala de espera */
+async function setTag(){
+  const d=await getDeck($('lobbyDeck').value);
+  if(!G || !d || !d.cards.length) return;
+  G.tag={name:d.name, img:d.cards[emblemOf(d.cards)].img}; if(G.phase==='lobby') sync();
+}
+let starting=false;
+async function startRound(){
+  if(starting) return; starting=true;
+  try{ const d=await getDeck($('lobbyDeck').value) || G?.deck; if(G) newRound(d); }
+  finally{ starting=false; }
+}
+/* Una norma al azar por jugador: sin repetir entre ellos ni la que acaba de tener */
+function dealNorms(d){
+  const own=String(d.norms||'').split('\n').map(t=>t.trim().slice(0,120)).filter(Boolean), list=own.length?own:DEFAULT_NORMS, used=new Set();
+  G.players.forEach(p=>{
+    if(!G.opts.norms || !p.on){ p.norm=null; return; }
+    const prev=p.norm;
+    let pool=list.filter(n=>!used.has(n) && n!==prev);
+    if(!pool.length) pool=list.filter(n=>n!==prev);
+    if(!pool.length) pool=list;
+    p.norm=pool[Math.random()*pool.length|0]; used.add(p.norm);
+  });
+}
+function newRound(d){
   if(!d) return toast('Elige una baraja');
   G.players=G.players.filter(p=>p.on || p.score>0);
   const active=G.players.filter(p=>p.on);
   const need=Math.max(4,active.length);
   if(d.cards.length<need) return toast(`La baraja necesita al menos ${need} fichas`);
-  const fresh={id:d.id+'-'+uid(), cards:d.cards};
-  if(!G.deck || G.deck.source!==JSON.stringify(d.cards)){
-    fresh.source=JSON.stringify(d.cards); G.deck=fresh;
+  const fresh={id:d.id+'-'+uid(), name:d.name, cards:d.cards};
+  const source=JSON.stringify([d.name,d.cards]);
+  if(!G.deck || G.deck.source!==source){
+    fresh.source=source; G.deck=fresh;
     Object.values(G.conns).forEach(sendDeck);
   }
   const bag=G.deck.cards.map((_,i)=>i);
   for(let i=bag.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [bag[i],bag[j]]=[bag[j],bag[i]]; }
   G.players.forEach(p=>{ p.secret=p.on?bag.pop():null; p.done=null; p.down=[]; });
+  G.opts={time:+$('optTime').value, norms:$('optNorms').checked};
+  dealNorms(d);
+  G.winners=0; G.podium=false;
   G.round++; G.ev=null; G.phase='play'; G.dealUntil=Date.now()+DEAL_MS;
   advance(null); sync();
 }
 
 function action(pid,m){
   const p=G.players.find(p=>p.id===pid);
+  if(m.type==='react'){
+    if(G.phase!=='play' || G.mode!=='ask' || pid===G.turn || !Object.hasOwn(REACTS,m.r)) return;
+    if(Date.now()-(p.reacted||0)<800) return;
+    p.reacted=Date.now();
+    Object.values(G.conns).forEach(c=>c.send({type:'react', id:pid, r:m.r}));
+    return showReaction(pid,m.r);
+  }
+  if(m.type==='caught'){
+    if(G.phase!=='play' || pid===G.turn || m.turnN!==G.turnN || !G.opts.norms || G.mode==='guess' || pending().length<2) return;
+    const c=G.players.find(x=>x.id===G.turn), note={type:'note', text:`🚨 ¡${p.name} ha pillado a ${c.name}! Pierde el turno.`};
+    Object.values(G.conns).forEach(x=>x.send(note)); toast(note.text);
+    advance(G.turn); return sync();
+  }
   if(m.type==='flips'){
     if(G.phase==='lobby' || !Array.isArray(m.list)) return;
     p.down=[...new Set(m.list)].filter(i=>G.deck.cards[i]); return sync();
   }
   if(G.phase!=='play' || G.turn!==pid) return;
-  if(Date.now()<(G.dealUntil||0)) return;
+  if(Date.now()<(G.dealUntil||0)-600) return;   // durante el reparto
   if(m.type==='choose'){
     if(G.mode || !['ask','guess'].includes(m.mode) || (m.mode==='ask' && pending().length<2)) return;
     G.mode=m.mode;
@@ -454,8 +676,9 @@ function action(pid,m){
   sync();
 }
 function finish(p,win,late){
-  p.done=win?'won':'lost'; if(win) p.score++;
-  G.ev={n:++G.evN, name:p.name, id:p.id, card:p.secret, win, late};
+  const pts=win?(G.winners++?1:2):0;   // el primero que acierta se lleva 2
+  p.done=win?'won':'lost'; p.score+=pts;
+  G.ev={n:++G.evN, name:p.name, id:p.id, card:p.secret, win, late, pts};
   advance(p.id);
 }
 
@@ -470,10 +693,10 @@ setInterval(()=>{
 /* Cada jugador recibe el estado SIN su propia ficha mientras siga jugando */
 function viewFor(id){
   return {
-    phase:G.phase, turn:G.turn, turnN:G.turnN||0, mode:G.mode||null, deal:Math.max(0,(G.dealUntil||0)-Date.now()), left:Math.max(0,(G.deadline||0)-Date.now()), round:G.round, ev:G.ev, deckId:G.deck&&G.deck.id,
+    tag:G.phase==='lobby'?G.tag:null, phase:G.phase, turn:G.turn, turnN:G.turnN||0, mode:G.mode||null, deal:Math.max(0,(G.dealUntil||0)-Date.now()), left:G.turnMs?Math.max(0,(G.deadline||0)-Date.now()):0, limit:G.turnMs||0, podium:!!G.podium, norms:!!G.opts.norms, round:G.round, ev:G.ev, deckId:G.deck&&G.deck.id,
     canPass:G.phase==='play' && pending().length>1,
     players:G.players.map(p=>({id:p.id,name:p.name,score:p.score,on:p.on,done:p.done||null,
-      inRound:p.secret!=null, down:p.down||[],
+      inRound:p.secret!=null, down:p.down||[], norm:p.norm||null,
       secret:(p.id!==id || p.done || G.phase==='over') ? p.secret ?? null : null}))
   };
 }
@@ -506,9 +729,11 @@ function connect(name){
     hostConn.on('open',()=>{ opened=true; clearTimeout(timer); hostConn.send({type:'join',name,token:myId}); });
     hostConn.on('data',m=>{
       if(m.type==='full'){ fail('La sala está llena'); peer.destroy(); }
-      else if(m.type==='deckStart') incoming={id:m.id, n:m.n, emblem:m.emblem, got:0, cards:[]};
-      else if(m.type==='card'){ incoming.cards[m.i]={name:m.name,img:m.img}; if(++incoming.got===incoming.n){ deck=incoming; if(view) apply(view); } }
+      else if(m.type==='deckStart') incoming={id:m.id, n:m.n, emblem:m.emblem, name:String(m.name||''), got:0, cards:[]};
+      else if(m.type==='card'){ incoming.cards[m.i]={name:m.name,img:m.img,info:String(m.info||'')}; if(++incoming.got===incoming.n){ deck=incoming; if(view) apply(view); } }
       else if(m.type==='state') apply(m.view);
+      else if(m.type==='react') showReaction(m.id,m.r);
+      else if(m.type==='note') toast(String(m.text));
       else if(m.type==='closed'){ goHome(); toast('Quien creó la sala ha cerrado la partida'); }
     });
     const mine=hostConn;
@@ -525,7 +750,7 @@ function connect(name){
 function goHome(){
   stopDeal(); clearTimeout(splashTimer);
   const old=peer; hostConn=null; peer=null; isHost=false; G=null; view=null; deck=null; incoming=null;
-  down=new Set(); guessing=false; lastEvent=0; roundSeen=0; turnSeen=''; lastCode='';
+  down=new Set(); reactions={}; podiumShown=false; guessing=false; lastEvent=0; roundSeen=0; turnSeen=''; lastCode='';
   $('modal').classList.add('hidden'); $('splash').innerHTML='';
   $('hostBtn').disabled=false; $('joinBtn').disabled=false; $('joinCode').value=''; show('home');
   if(old) setTimeout(()=>old.destroy(),500);
@@ -542,6 +767,8 @@ function apply(v){
     show('lobby'); $('modal').classList.add('hidden'); $('roomCode').textContent=code;
     $('waiting').textContent='Esperando a que empiece quien creó la sala…';
     $('hostControls').classList.toggle('hidden',!isHost); $('waiting').classList.toggle('hidden',isHost);
+    $('lobbyTag').innerHTML='';
+    if(v.tag && !isHost) $('lobbyTag').append(cover({name:v.tag.name, emblem:0, cards:[{img:v.tag.img}]}));
     $('lobbyList').innerHTML='';
     v.players.filter(p=>p.on).forEach((p,i)=>$('lobbyList').append(el('p','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''} · ${p.score} ${p.score===1?'pt':'pts'}`)));
     return;
@@ -563,6 +790,8 @@ function apply(v){
   show('game'); renderGame(); fit();
   if(newRound && v.phase==='play' && v.deal>800){ deal(); renderGame(); }
   if(v.ev && v.ev.n>lastEvent){ lastEvent=v.ev.n; reveal(v.ev); }
+  if(v.podium && !podiumShown){ podiumShown=true; showPodium(); }
+  if(!v.podium) podiumShown=false;
 }
 
 let splashTimer, dealTimers=[];
@@ -573,7 +802,7 @@ function stopDeal(){
 /* Muestra el emblema y reparte las fichas desde el centro, de una en una */
 function deal(){
   const cards=[...$('board').children], n=cards.length, start=800, step=Math.min(90,1800/n);
-  const emb=el('div'); emb.id='emblem'; emb.append(face(deck.emblem||0)); document.body.append(emb);
+  const emb=el('div'); emb.id='emblem'; emb.append(face(deck.emblem||0)); emb.querySelector('span').textContent=deck.name; document.body.append(emb);
   $('game').classList.add('dealing');
   const cx=innerWidth/2, cy=innerHeight/2;
   cards.forEach((b,k)=>{
@@ -629,6 +858,7 @@ new ResizeObserver(()=>fit()).observe($('boardWrap'));
 function renderGame(){
   const v=view, me=v.players.find(p=>p.id===myId), turn=v.players.find(p=>p.id===v.turn);
   const mine=v.turn===myId;
+  deckTag($('gameTag'),deck);
   $('banner').classList.toggle('mine',mine);
   $('banner').textContent = v.phase==='over' ? '🏁 Ronda terminada'
     : guessing ? 'Pulsa la ficha que crees que tienes'
@@ -651,10 +881,26 @@ function renderGame(){
       info.append(map, el('span','soft',`Quedan ${n-off.size}`));
     }
     info.append(el('span','soft',`${p.score} ${p.score===1?'pt':'pts'} ${p.done==='won'?'✅':p.done==='lost'?'❌':''}${p.on?'':' · desconectado'}`));
+    if(p.norm && p.id!==myId){
+      const n=el('span','norm','📜 '+p.norm);
+      n.onclick=()=>{ const b=openBox('zoom'), ok=el('button','','Cerrar'); ok.onclick=closeBox; b.append(el('h2','',`Norma de ${p.name}`), el('p','info',p.norm), ok); };
+      info.append(n);
+    }
+    if(v.norms && p.id===v.turn && !mine && v.canPass && v.mode!=='guess'){
+      const b=el('button','','🚨 ¡Pillado!'), turnN=v.turnN;
+      b.onclick=()=>{ if(confirm(`¿${p.name} se ha saltado su norma? Perderá el turno.`)) send({type:'caught',turnN}); };
+      info.append(b);
+    }
+    const re=reactions[p.id];
+    if(re){ const bub=el('div','bubble'); bub.append(el('big','',REACTS[re.r][0]), REACTS[re.r][1]); box.append(bub); }
     box.append(mini,info); $('players').append(box);
   });
   const over=v.phase==='over';
-  $('passBtn').classList.toggle('hidden',over); $('guessBtn').classList.toggle('hidden',over);
+  const answering=!over && !mine && v.mode==='ask';
+  $('passBtn').classList.toggle('hidden',over||answering); $('guessBtn').classList.toggle('hidden',over||answering);
+  document.querySelectorAll('.react').forEach(b=>b.classList.toggle('hidden',!answering));
+  $('podiumBtn').classList.toggle('hidden',!(over&&isHost));
+  $('myNorm').classList.toggle('hidden',!me?.norm||over); $('myNorm').textContent=me?.norm?'📜 Tu norma: '+me.norm:'';
   const dealing=$('game').classList.contains('dealing');
   $('passBtn').textContent=mine&&v.mode==='ask'?'Pasar turno':'Preguntar';
   $('passBtn').disabled=!mine||dealing||v.mode==='guess'||(v.mode!=='ask'&&!v.canPass);
@@ -662,16 +908,17 @@ function renderGame(){
   const end=over||!v.turn;
   $('nextBtn').classList.toggle('hidden',!(over&&isHost)); $('restartBtn').classList.toggle('hidden',!(over&&isHost));
   $('lobbyBtn').classList.toggle('hidden',!(end&&isHost)); $('leaveBtn').classList.toggle('hidden',!end);
-  $('timer').style.visibility=end?'hidden':'visible';
+  $('timer').style.visibility=end||!v.limit?'hidden':'visible';
 }
 
 function tick(){
-  if(view && view.phase==='play' && view.turn){
-    const ms=Math.max(0,turnEnd-performance.now()), k=Math.min(1,ms/TURN_MS), t=$('timer');
+  if(view && view.phase==='play' && view.turn && view.limit){
+    const ms=Math.max(0,turnEnd-performance.now()), k=Math.min(1,ms/view.limit), t=$('timer');
     $('bar').style.width=(k*100)+'%';
     $('bar').style.background=`hsl(${Math.round(130*Math.max(0,k-.15)/.85)},80%,55%)`;
     t.title=Math.ceil(ms/1000)+' s';
-    t.classList.toggle('low',ms<=20000 && ms>8000); t.classList.toggle('critical',ms<=8000);
+    const hot=Math.min(8000,view.limit/6), warm=Math.min(20000,view.limit/3);
+    t.classList.toggle('low',ms<=warm && ms>hot); t.classList.toggle('critical',ms<=hot);
   }
 }
 setInterval(tick,100);
@@ -679,7 +926,9 @@ function zoom(i,name){
   const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='zoom'; box.className='box zoom';
   const big=el('div','big'), inner=el('div','inner'); inner.append(face(i)); big.append(inner);
   const ok=el('button','','Cerrar'); ok.onclick=()=>$('modal').classList.add('hidden');
-  box.append(el('h2','',`Ficha de ${name}`), big, ok); $('modal').classList.remove('hidden');
+  box.append(el('h2','',`Ficha de ${name}`), big);
+  if(deck.cards[i].info) box.append(el('p','info',deck.cards[i].info));
+  box.append(ok); $('modal').classList.remove('hidden');
 }
 function confirmGuess(i){
   const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='confirm'; box.className='box';
@@ -695,12 +944,14 @@ function reveal(ev){
   const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='reveal'; box.className='box';
   const who=ev.id===myId?'Tu ficha era…':`La ficha de ${ev.name} era…`;
   const big=el('div','big'), inner=el('div','inner spin'); inner.append(face(ev.card), el('div','face back','?')); big.append(inner);
-  const plus=el('div',ev.win?'':'bad',ev.win?'+1':'✖'); plus.id='plus';
+  const plus=el('div',ev.win?'':'bad',ev.win?`+${ev.pts}`:'✖'); plus.id='plus';
   const msg=el('p','',' '), ok=el('button','','Continuar');
   ok.onclick=()=>$('modal').classList.add('hidden');
-  box.append(el('h2','',who), big, plus, msg, ok);
+  box.append(el('h2','',who), big, plus, msg);
+  if(deck.cards[ev.card].info) box.append(el('p','info',deck.cards[ev.card].info));
+  box.append(ok);
   $('modal').classList.remove('hidden');
-  setTimeout(()=>{ plus.classList.add('show'); msg.textContent=ev.win?'¡Adivinado!':ev.late?'Se acabó el tiempo':'Ha fallado'; if(ev.win) play('win'); },1050);
+  setTimeout(()=>{ plus.classList.add('show'); msg.textContent=ev.win?(ev.pts>1?'¡El primero en acertar!':'¡Adivinado!'):ev.late?'Se acabó el tiempo':'Ha fallado'; play(ev.win?'win':'fail'); },1050);
 }
 
 $('passBtn').onclick=()=>send(view.mode==='ask'?{type:'pass'}:{type:'choose',mode:'ask'});
@@ -714,6 +965,30 @@ $('guessBtn').onclick=()=>{
   box.append(el('h2','','¿Vas a adivinar?'), el('p','','No podrás volver atrás. Si fallas o se acaba el tiempo, quedas fuera.'), row);
   $('modal').classList.remove('hidden');
 };
+function showReaction(id,r){
+  if(!Object.hasOwn(REACTS,r)) return;
+  const re=reactions[id]={r}; play('click');
+  if(view?.phase==='play') renderGame();
+  setTimeout(()=>{ if(reactions[id]===re){ delete reactions[id]; if(view?.phase==='play') renderGame(); } },4000);
+}
+document.querySelectorAll('.react').forEach(b=>b.onclick=()=>send({type:'react',r:b.dataset.r}));
+function showPodium(){
+  const box=openBox('podium'), list=[...view.players].sort((a,b)=>b.score-a.score);
+  const rank=p=>1+list.filter(x=>x.score>p.score).length;   // los empates comparten puesto
+  const pts=p=>`${p.score} ${p.score===1?'pt':'pts'}`;
+  const wrap=el('div','podium');
+  [1,0,2].forEach(k=>{
+    const p=list[k]; if(!p) return;
+    const n=rank(p), step=el('div','step'), block=el('div','',['🥇','🥈','🥉'][n-1]||String(n));
+    block.style.height=[120,85,60][Math.min(n,3)-1]+'px'; step.style.animationDelay=(3-Math.min(n,3))*.35+'s';
+    step.append(el('p','',p.name), el('p','soft',pts(p)), block); wrap.append(step);
+  });
+  const ok=el('button','primary','Cerrar'); ok.onclick=closeBox;
+  box.append(el('h2','','🏆 Podio'), wrap);
+  list.slice(3).forEach(p=>box.append(el('p','',`${rank(p)}. ${p.name} · ${pts(p)}`)));
+  box.append(ok); play('win');
+}
+$('podiumBtn').onclick=()=>{ G.podium=true; sync(); G.podium=false; sync(); };
 $('startBtn').onclick=startRound;
 $('nextBtn').onclick=startRound;
 $('restartBtn').onclick=()=>{
@@ -721,10 +996,10 @@ $('restartBtn').onclick=()=>{
   G.players=G.players.filter(p=>p.on); G.players.forEach(p=>p.score=0); startRound();
 };
 $('leaveBtn').onclick=leave; $('lobbyLeave').onclick=leave;
-$('lobbyBtn').onclick=()=>{ G.phase='lobby'; G.ev=null; sync(); };
+$('lobbyBtn').onclick=()=>{ G.phase='lobby'; G.ev=null; G.podium=false; sync(); };
 $('copyCode').onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Código copiado'),()=>toast(code));
 window.addEventListener('beforeunload',e=>{ if(isHost){ e.preventDefault(); e.returnValue=''; } });
-loadDecks();
+loadDecks().then(loadRemote);
 </script>
 </body>
 </html>
