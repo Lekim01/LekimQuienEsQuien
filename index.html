@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Quién es quién?</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#171a2b;--panel:#232842;--line:#3a4167;--txt:#f4f5fb;--soft:#a9aed0;--accent:#ffc83d;--ok:#3ecf8e;--bad:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans-serif;min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.6em 1.1em;cursor:pointer;font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:#222}
+button:disabled{opacity:.35;cursor:not-allowed}
+input,select{background:#11142300;border:1px solid var(--line);border-radius:10px;padding:.6em .8em;width:100%;background:#111423}
+.hidden{display:none!important}
+.screen{max-width:760px;margin:0 auto;padding:16px}
+.panel{background:var(--panel);border-radius:14px;padding:16px;margin-bottom:14px}
+h1{font-size:1.9rem;text-align:center;margin:10px 0 18px}
+h2{font-size:1.1rem;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input,.row>select{flex:1;min-width:140px;width:auto}
+.soft{color:var(--soft);font-size:.9rem}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;cursor:pointer;margin:10px 0}
+#drop.over{border-color:var(--accent);background:#ffc83d18}
+#editor{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px}
+.edit{position:relative}
+.edit img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px 10px 0 0;display:block}
+.edit input{border-radius:0 0 10px 10px;padding:.3em;text-align:center;font-size:.85rem}
+.edit button{position:absolute;top:4px;right:4px;padding:0 .5em;background:#000a;border:0}
+.code{font-size:2.4rem;letter-spacing:.2em;font-weight:800;color:var(--accent);text-align:center}
+#game{height:100dvh;display:flex;flex-direction:column;padding:8px;gap:8px}
+#top{display:flex;gap:8px;align-items:center}
+#banner{flex:1;text-align:center;font-weight:800;border-radius:10px;padding:8px;background:var(--panel)}
+#banner.mine{background:var(--accent);color:#222;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 18px var(--accent)}}
+#players{display:flex;gap:8px;overflow-x:auto;padding:3px;flex:none}
+.player{flex:1;min-width:128px;display:flex;gap:8px;align-items:center;background:var(--panel);border:2px solid transparent;border-radius:10px;padding:5px}
+.player.turn{border-color:var(--accent);box-shadow:0 0 10px #ffc83d88}
+.player.off{opacity:.45}
+.mini{width:40px;height:52px;flex:none;border-radius:6px;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:1.3rem;overflow:hidden}
+.mini img{width:100%;height:100%;object-fit:cover}
+.pinfo{min-width:0;font-size:.8rem}
+.pinfo b,.pinfo span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#boardWrap{flex:1;min-height:0;overflow:auto;display:flex}
+#board{margin:auto;display:grid;gap:6px}
+.card{perspective:700px;cursor:pointer;background:none;border:0;padding:0;border-radius:8px}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s}
+.card.down .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.front{background:#fff;color:#1c1f30}
+.front img{flex:1;min-height:0;width:100%;object-fit:cover}
+.front span{font-size:var(--fs);font-weight:700;padding:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#2d3356 0 8px,#353c66 8px 16px);border:2px solid var(--line);align-items:center;justify-content:center;font-size:1.6rem;color:var(--soft)}
+.guessing .card{outline:2px solid var(--accent)}
+#actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#actions button{flex:1;max-width:220px;padding:.8em}
+.overlay{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+.box{background:var(--panel);border-radius:18px;padding:20px;text-align:center;width:min(320px,100%)}
+.big{width:180px;height:220px;margin:12px auto;perspective:800px}
+.big .inner.spin{animation:spin 1s ease forwards}
+@keyframes spin{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+.big .front span{font-size:1.1rem}
+#plus{font-size:4rem;font-weight:900;color:var(--ok);height:1.3em;opacity:0}
+#plus.show{animation:pop .9s cubic-bezier(.2,1.6,.4,1) forwards}
+#plus.bad{color:var(--bad)}
+@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.2)}to{opacity:1;transform:none;text-shadow:0 0 24px currentColor}}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;padding:10px 16px;border-radius:10px;z-index:20;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+  <h1>🕵️ ¿Quién es quién?</h1>
+  <div class="panel">
+    <h2>Tu nombre</h2>
+    <input id="name" maxlength="14" placeholder="Escribe tu nombre">
+  </div>
+  <div class="panel">
+    <h2>Unirte a una partida</h2>
+    <div class="row">
+      <input id="joinCode" maxlength="5" placeholder="Código de sala" autocapitalize="characters">
+      <button class="primary" id="joinBtn">Entrar</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Crear una partida</h2>
+    <p class="soft">Elige o crea una baraja. Solo la necesita quien crea la sala.</p>
+    <div class="row" style="margin-top:10px">
+      <select id="deckSelect"></select>
+      <button id="newDeck">Nueva</button>
+      <button id="editDeck">Editar</button>
+      <button id="importBtn">Importar</button>
+      <input type="file" id="importFile" accept=".json" class="hidden">
+    </div>
+    <button class="primary" id="hostBtn" style="width:100%;margin-top:12px">Crear sala</button>
+  </div>
+</section>
+
+<section id="edit" class="screen hidden">
+  <div class="panel">
+    <h2>Tu baraja</h2>
+    <input id="deckName" maxlength="30" placeholder="Nombre de la baraja">
+    <div id="drop">📥 Arrastra aquí tus imágenes o pulsa para elegirlas</div>
+    <input type="file" id="files" accept="image/*" multiple class="hidden">
+    <p class="soft" id="count"></p>
+    <div id="editor"></div>
+  </div>
+  <div class="row">
+    <button class="primary" id="saveDeck">Guardar</button>
+    <button id="exportDeck">Exportar a archivo</button>
+    <button id="deleteDeck">Borrar</button>
+    <button id="backHome">Volver</button>
+  </div>
+</section>
+
+<section id="lobby" class="screen hidden">
+  <div class="panel">
+    <p class="soft" style="text-align:center">Código de sala</p>
+    <div class="code" id="roomCode"></div>
+    <button id="copyCode" style="display:block;margin:8px auto">Copiar código</button>
+  </div>
+  <div class="panel"><h2>Jugadores</h2><div id="lobbyList"></div></div>
+  <div class="panel hidden" id="hostControls">
+    <div class="row"><select id="lobbyDeck"></select><button class="primary" id="startBtn">Empezar ronda</button></div>
+  </div>
+  <p class="soft" id="waiting" style="text-align:center">Esperando a que empiece quien creó la sala…</p>
+</section>
+
+<section id="game" class="hidden">
+  <div id="top"><div id="banner"></div></div>
+  <div id="players"></div>
+  <div id="boardWrap"><div id="board"></div></div>
+  <div id="actions">
+    <button id="passBtn">Pasar</button>
+    <button id="guessBtn" class="primary">Adivinar</button>
+    <button id="nextBtn" class="primary hidden">Nueva ronda</button>
+    <button id="lobbyBtn" class="hidden">Cambiar baraja</button>
+  </div>
+</section>
+
+<div id="modal" class="overlay hidden"><div class="box" id="modalBox"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_PLAYERS = 5, PREFIX = 'quienesquien-v1-';
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls)e.className=cls; if(text!==undefined)e.textContent=text; return e; }
+function show(id){ ['home','edit','lobby','game'].forEach(s=>$(s).classList.toggle('hidden',s!==id)); }
+let toastTimer;
+function toast(t){ $('toast').textContent=t; $('toast').classList.remove('hidden'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3500); }
+const uid = () => Math.random().toString(36).slice(2,10);
+
+/* ---------- Barajas (guardadas en este navegador) ---------- */
+let memory = [];
+const dbp = new Promise(res=>{
+  try{ const r=indexedDB.open('qeq',1); r.onupgradeneeded=()=>r.result.createObjectStore('decks',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }
+  catch(e){ res(null); }
+});
+async function dbOp(mode, fn){
+  const db=await dbp; if(!db) return null;
+  return new Promise((res,rej)=>{ const tx=db.transaction('decks',mode); const r=fn(tx.objectStore('decks')); tx.oncomplete=()=>res(r.result); tx.onerror=()=>rej(tx.error); });
+}
+async function loadDecks(selected){
+  memory = (await dbOp('readonly',s=>s.getAll())) || memory;
+  for(const id of ['deckSelect','lobbyDeck']){
+    const s=$(id), prev=selected||s.value; s.innerHTML='';
+    if(!memory.length) s.append(new Option('(Aún no hay barajas)',''));
+    memory.forEach(d=>s.append(new Option(`${d.name} (${d.cards.length})`,d.id)));
+    if(memory.some(d=>d.id===prev)) s.value=prev;
+  }
+}
+let draft;
+function openEditor(deck){
+  draft = deck ? structuredClone(deck) : {id:uid(), name:'', cards:[]};
+  $('deckName').value=draft.name; renderEditor(); show('edit');
+}
+function renderEditor(){
+  $('editor').innerHTML='';
+  $('count').textContent=`${draft.cards.length} fichas`;
+  draft.cards.forEach((c,i)=>{
+    const d=el('div','edit'), img=el('img'), inp=el('input'), del=el('button','','✕');
+    img.src=c.img; inp.value=c.name; inp.maxLength=20; inp.oninput=()=>c.name=inp.value;
+    del.onclick=()=>{ draft.cards.splice(i,1); renderEditor(); };
+    d.append(img,inp,del); $('editor').append(d);
+  });
+}
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,400/Math.max(img.width,img.height));
+      const c=el('canvas'); c.width=Math.round(img.width*k)||1; c.height=Math.round(img.height*k)||1;
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',.8));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(); };
+    img.src=url;
+  });
+}
+async function addFiles(list){
+  let failed=0;
+  for(const f of list){
+    try{ const img=await shrink(f); draft.cards.push({name:f.name.replace(/\.[^.]+$/,'').slice(0,20), img}); }
+    catch(e){ failed++; }
+  }
+  renderEditor();
+  if(failed) toast(`${failed} archivo(s) no se pudieron leer como imagen`);
+}
+$('drop').onclick=()=>$('files').click();
+$('files').onchange=e=>{ addFiles([...e.target.files]); e.target.value=''; };
+['dragover','drop'].forEach(t=>window.addEventListener(t,e=>e.preventDefault()));
+$('drop').ondragover=()=>$('drop').classList.add('over');
+$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{ $('drop').classList.remove('over'); addFiles([...e.dataTransfer.files]); };
+$('saveDeck').onclick=async()=>{
+  draft.name=$('deckName').value.trim()||'Mi baraja';
+  try{ await dbOp('readwrite',s=>s.put(draft)); }catch(e){ toast('No se pudo guardar en el navegador. Exporta la baraja.'); }
+  memory=memory.filter(d=>d.id!==draft.id).concat(structuredClone(draft));
+  await loadDecks(draft.id); show('home');
+};
+$('exportDeck').onclick=()=>{
+  draft.name=$('deckName').value.trim()||'Mi baraja';
+  const a=el('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}));
+  a.download=draft.name.replace(/[^\p{L}\p{N} _-]/gu,'')+'.json'; a.click();
+};
+$('deleteDeck').onclick=async()=>{
+  if(!confirm('¿Borrar esta baraja?')) return;
+  await dbOp('readwrite',s=>s.delete(draft.id)); memory=memory.filter(d=>d.id!==draft.id);
+  await loadDecks(); show('home');
+};
+$('backHome').onclick=()=>show('home');
+$('newDeck').onclick=()=>openEditor();
+$('editDeck').onclick=()=>{ const d=memory.find(d=>d.id===$('deckSelect').value); d?openEditor(d):toast('Primero crea una baraja'); };
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(d.cards) || !d.cards.every(c=>typeof c.name==='string' && String(c.img).startsWith('data:image/'))) throw 0;
+    openEditor({id:uid(), name:String(d.name||'Baraja'), cards:d.cards});
+  }catch(err){ toast('Ese archivo no es una baraja válida'); }
+  e.target.value='';
+};
+
+/* ---------- Red: quien crea la sala manda ---------- */
+let peer, isHost=false, hostConn, myId;
+let deck=null;          // baraja de la ronda en este dispositivo
+let view=null;          // estado que ve este dispositivo
+let G=null;             // estado completo (solo anfitrión)
+let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, code='';
+
+function myName(){ const n=$('name').value.trim(); if(!n) toast('Escribe tu nombre primero'); return n; }
+function getToken(){
+  try{ let t=sessionStorage.getItem('qeqToken'); if(!t){ t=uid(); sessionStorage.setItem('qeqToken',t); } return t; }
+  catch(e){ return window._tk||(window._tk=uid()); }
+}
+
+$('hostBtn').onclick=()=>{
+  const name=myName(); if(!name) return;
+  if(!memory.length) return toast('Primero crea una baraja');
+  if(typeof Peer==='undefined') return toast('No se ha podido cargar la conexión. Revisa internet y recarga.');
+  $('hostBtn').disabled=true;
+  const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  code=Array.from({length:5},()=>abc[Math.random()*abc.length|0]).join('');
+  peer=new Peer(PREFIX+code);
+  peer.on('open',()=>{
+    isHost=true; myId=getToken(); $('lobbyDeck').value=$('deckSelect').value;
+    G={players:[{id:myId,name,score:0,on:true}], phase:'lobby', turn:null, round:0, ev:null, evN:0, deck:null, conns:{}};
+    sync();
+  });
+  peer.on('connection',accept);
+  peer.on('disconnected',()=>{ if(!peer.destroyed) peer.reconnect(); });
+  peer.on('error',e=>{ if(!isHost){ $('hostBtn').disabled=false; toast('No se pudo crear la sala ('+e.type+')'); } });
+};
+
+function accept(conn){
+  let pid=null;
+  conn.on('data',m=>{
+    if(m.type==='join'){
+      const id=String(m.token).slice(0,12);
+      let p=G.players.find(p=>p.id===id);
+      if(id===myId || (!p && G.players.filter(p=>p.on).length>=MAX_PLAYERS)){ conn.send({type:'full'}); return; }
+      if(!p){ p={id,score:0}; G.players.push(p); }
+      pid=id; p.name=String(m.name).slice(0,14); p.on=true; G.conns[id]=conn;
+      if(G.deck) sendDeck(conn);
+      if(G.phase==='play' && !G.turn) advance(null);
+      sync();
+    } else if(pid && (m.type==='pass'||m.type==='guess')) action(pid,m);
+  });
+  const gone=()=>{
+    if(!pid || G.conns[pid]!==conn) return;
+    delete G.conns[pid];
+    const p=G.players.find(p=>p.id===pid); p.on=false;
+    if(G.phase==='play'){ if(G.turn===pid) advance(pid); else checkEnd(); }
+    sync();
+  };
+  conn.on('close',gone); conn.on('error',gone);
+  conn.on('iceStateChanged',s=>{ if(s==='disconnected'||s==='failed'||s==='closed') gone(); });
+}
+
+function sendDeck(conn){
+  conn.send({type:'deckStart', id:G.deck.id, n:G.deck.cards.length});
+  G.deck.cards.forEach((c,i)=>conn.send({type:'card', i, name:c.name, img:c.img}));
+}
+
+const pending = () => G.players.filter(p=>p.on && p.secret!=null && !p.done);
+function checkEnd(){ if(!G.players.some(p=>p.secret!=null && !p.done)){ G.phase='over'; G.turn=null; } }
+function advance(fromId){
+  const n=G.players.length, start=G.players.findIndex(p=>p.id===fromId);
+  for(let k=1;k<=n;k++){
+    const p=G.players[(start+k)%n];
+    if(p.on && p.secret!=null && !p.done){ G.turn=p.id; G.phase='play'; return; }
+  }
+  G.turn=null; checkEnd();
+}
+
+function startRound(){
+  const d=memory.find(d=>d.id===$('lobbyDeck').value) || G.deck;
+  if(!d) return toast('Elige una baraja');
+  G.players=G.players.filter(p=>p.on || p.score>0);
+  const active=G.players.filter(p=>p.on);
+  const need=Math.max(4,active.length);
+  if(d.cards.length<need) return toast(`La baraja necesita al menos ${need} fichas`);
+  const fresh={id:d.id+'-'+uid(), cards:d.cards};
+  if(!G.deck || G.deck.source!==JSON.stringify(d.cards)){
+    fresh.source=JSON.stringify(d.cards); G.deck=fresh;
+    Object.values(G.conns).forEach(sendDeck);
+  }
+  const bag=G.deck.cards.map((_,i)=>i);
+  for(let i=bag.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [bag[i],bag[j]]=[bag[j],bag[i]]; }
+  G.players.forEach(p=>{ p.secret=p.on?bag.pop():null; p.done=null; });
+  G.round++; G.ev=null; G.phase='play';
+  advance(null); sync();
+}
+
+function action(pid,m){
+  if(G.phase!=='play' || G.turn!==pid) return;
+  const p=G.players.find(p=>p.id===pid);
+  if(m.type==='pass'){ if(pending().length<2) return; advance(pid); }
+  else{
+    if(!G.deck.cards[m.card]) return;
+    const win=m.card===p.secret;
+    p.done=win?'won':'lost'; if(win) p.score++;
+    G.ev={n:++G.evN, name:p.name, id:pid, card:p.secret, win};
+    advance(pid);
+  }
+  sync();
+}
+
+/* Cada jugador recibe el estado SIN su propia ficha mientras siga jugando */
+function viewFor(id){
+  return {
+    phase:G.phase, turn:G.turn, round:G.round, ev:G.ev, deckId:G.deck&&G.deck.id,
+    canPass:G.phase==='play' && pending().length>1,
+    players:G.players.map(p=>({id:p.id,name:p.name,score:p.score,on:p.on,done:p.done||null,
+      inRound:p.secret!=null,
+      secret:(p.id!==id || p.done || G.phase==='over') ? p.secret ?? null : null}))
+  };
+}
+function sync(){
+  for(const [id,c] of Object.entries(G.conns)) c.send({type:'state', view:viewFor(id)});
+  if(G.deck) deck=G.deck;
+  apply(viewFor(myId));
+}
+function send(m){ isHost ? action(myId,m) : hostConn.send(m); }
+
+/* ---------- Invitado ---------- */
+$('joinBtn').onclick=()=>{
+  const name=myName(); if(!name) return;
+  code=$('joinCode').value.trim().toUpperCase();
+  if(code.length!==5) return toast('El código tiene 5 caracteres');
+  if(typeof Peer==='undefined') return toast('No se ha podido cargar la conexión. Revisa internet y recarga.');
+  connect(name);
+};
+function connect(name){
+  $('joinBtn').disabled=true;
+  if(peer) peer.destroy();
+  myId=getToken(); let opened=false;
+  const fail=msg=>{ clearTimeout(timer); $('joinBtn').disabled=false; toast(msg); };
+  const timer=setTimeout(()=>{ if(!opened) fail('No se pudo conectar. Revisa el código o prueba otra red.'); },15000);
+  peer=new Peer();
+  peer.on('error',e=>{ if(!opened) fail(e.type==='peer-unavailable'?'No existe ninguna sala con ese código':'Error de conexión ('+e.type+')'); });
+  peer.on('open',()=>{
+    hostConn=peer.connect(PREFIX+code,{reliable:true});
+    hostConn.on('open',()=>{ opened=true; clearTimeout(timer); hostConn.send({type:'join',name,token:myId}); });
+    hostConn.on('data',m=>{
+      if(m.type==='full'){ fail('La sala está llena'); peer.destroy(); }
+      else if(m.type==='deckStart') incoming={id:m.id, n:m.n, got:0, cards:[]};
+      else if(m.type==='card'){ incoming.cards[m.i]={name:m.name,img:m.img}; if(++incoming.got===incoming.n){ deck=incoming; if(view) apply(view); } }
+      else if(m.type==='state') apply(m.view);
+    });
+    hostConn.on('close',()=>{
+      $('joinBtn').disabled=false; show('home'); $('joinCode').value=code; view=null;
+      $('modal').classList.add('hidden');
+      toast('Se ha perdido la conexión. Pulsa «Entrar» para volver.');
+    });
+  });
+}
+
+/* ---------- Pantallas ---------- */
+function apply(v){
+  view=v;
+  if(v.phase==='lobby'){
+    show('lobby'); $('modal').classList.add('hidden'); $('roomCode').textContent=code;
+    $('hostControls').classList.toggle('hidden',!isHost); $('waiting').classList.toggle('hidden',isHost);
+    $('lobbyList').innerHTML='';
+    v.players.filter(p=>p.on).forEach((p,i)=>$('lobbyList').append(el('p','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''} · ${p.score} ${p.score===1?'pt':'pts'}`)));
+    return;
+  }
+  if(!deck || deck.id!==v.deckId){ show('lobby'); $('roomCode').textContent=code; $('waiting').textContent='Recibiendo la baraja…'; return; }
+  if(v.round!==roundSeen){ roundSeen=v.round; down=new Set(); guessing=false; $('modal').classList.add('hidden'); buildBoard(); }
+  show('game'); renderGame(); fit();
+  if(v.ev && v.ev.n>lastEvent){ lastEvent=v.ev.n; reveal(v.ev); }
+}
+
+function face(i){
+  const f=el('div','face front'), img=el('img'); img.src=deck.cards[i].img; img.alt='';
+  f.append(img, el('span','',deck.cards[i].name)); return f;
+}
+function buildBoard(){
+  $('board').innerHTML='';
+  deck.cards.forEach((c,i)=>{
+    const b=el('button','card'), inner=el('div','inner');
+    b.setAttribute('aria-label',c.name);
+    inner.append(face(i), el('div','face back','?')); b.append(inner);
+    b.onclick=()=>{
+      if(guessing) return confirmGuess(i);
+      down.has(i)?down.delete(i):down.add(i);
+      b.classList.toggle('down');
+    };
+    $('board').append(b);
+  });
+}
+function fit(){
+  if(!deck || $('game').classList.contains('hidden')) return;
+  const W=$('boardWrap').clientWidth-6, H=$('boardWrap').clientHeight-6, n=deck.cards.length, gap=6, R=.75;
+  let best={w:0,c:1};
+  for(let c=1;c<=n;c++){
+    const r=Math.ceil(n/c), w=Math.min((W-gap*(c-1))/c, (H-gap*(r-1))/r*R);
+    if(w>best.w) best={w,c};
+  }
+  let w=Math.min(best.w,220), c=best.c;
+  if(w<58){ c=Math.max(1,Math.floor((W+gap)/(64+gap))); w=(W-gap*(c-1))/c; } // demasiadas fichas: con scroll
+  const b=$('board');
+  b.style.gridTemplateColumns=`repeat(${c},${Math.floor(w)}px)`;
+  b.style.gridAutoRows=Math.floor(w/R)+'px';
+  b.style.setProperty('--fs',Math.max(9,Math.min(16,w/8))+'px');
+}
+new ResizeObserver(()=>fit()).observe($('boardWrap'));
+
+function renderGame(){
+  const v=view, me=v.players.find(p=>p.id===myId), turn=v.players.find(p=>p.id===v.turn);
+  const mine=v.turn===myId;
+  if(!mine) guessing=false;
+  $('banner').classList.toggle('mine',mine);
+  $('banner').textContent = v.phase==='over' ? '🏁 Ronda terminada'
+    : guessing ? 'Pulsa la ficha que crees que tienes'
+    : mine ? '⭐ ¡Es tu turno!' : `Turno de ${turn?turn.name:'…'}`;
+  $('board').classList.toggle('guessing',guessing);
+  $('players').innerHTML='';
+  v.players.forEach((p,i)=>{
+    const box=el('div','player'+(p.id===v.turn?' turn':'')+(p.on?'':' off'));
+    const mini=el('div','mini');
+    if(p.secret!=null && deck.cards[p.secret]){ const im=el('img'); im.src=deck.cards[p.secret].img; mini.append(im); }
+    else mini.textContent=p.inRound?'?':'–';
+    const info=el('div','pinfo');
+    const card=p.secret!=null&&deck.cards[p.secret] ? deck.cards[p.secret].name : (p.inRound?'Ficha oculta':'Próxima ronda');
+    info.append(el('b','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''}`), el('span','',card),
+      el('span','soft',`${p.score} ${p.score===1?'pt':'pts'} ${p.done==='won'?'✅':p.done==='lost'?'❌':''}${p.on?'':' · desconectado'}`));
+    box.append(mini,info); $('players').append(box);
+  });
+  const over=v.phase==='over';
+  $('passBtn').classList.toggle('hidden',over); $('guessBtn').classList.toggle('hidden',over);
+  $('passBtn').disabled=!mine||!v.canPass;
+  $('guessBtn').disabled=!mine;
+  $('guessBtn').textContent=guessing?'Cancelar':'Adivinar';
+  $('nextBtn').classList.toggle('hidden',!(over&&isHost)); $('lobbyBtn').classList.toggle('hidden',!((over||!v.turn)&&isHost));
+}
+
+function confirmGuess(i){
+  const box=$('modalBox'); box.innerHTML='';
+  const big=el('div','big'), inner=el('div','inner'); inner.append(face(i)); big.append(inner);
+  const row=el('div','row'); row.style.justifyContent='center';
+  const no=el('button','','No'), yes=el('button','primary','¡Sí, soy esta!');
+  no.onclick=()=>$('modal').classList.add('hidden');
+  yes.onclick=()=>{ $('modal').classList.add('hidden'); guessing=false; send({type:'guess',card:i}); };
+  row.append(no,yes); box.append(el('h2','','¿Seguro? Si fallas, quedas fuera'), big, row);
+  $('modal').classList.remove('hidden');
+}
+function reveal(ev){
+  const box=$('modalBox'); box.innerHTML='';
+  const who=ev.id===myId?'Tu ficha era…':`La ficha de ${ev.name} era…`;
+  const big=el('div','big'), inner=el('div','inner spin'); inner.append(face(ev.card), el('div','face back','?')); big.append(inner);
+  const plus=el('div',ev.win?'':'bad',ev.win?'+1':'✖'); plus.id='plus';
+  const msg=el('p','',' '), ok=el('button','','Continuar');
+  ok.onclick=()=>$('modal').classList.add('hidden');
+  box.append(el('h2','',who), big, plus, msg, ok);
+  $('modal').classList.remove('hidden');
+  setTimeout(()=>{ plus.classList.add('show'); msg.textContent=ev.win?'¡Adivinado!':'Ha fallado'; },1050);
+}
+
+$('passBtn').onclick=()=>send({type:'pass'});
+$('guessBtn').onclick=()=>{ guessing=!guessing; renderGame(); fit(); };
+$('startBtn').onclick=startRound;
+$('nextBtn').onclick=startRound;
+$('lobbyBtn').onclick=()=>{ G.phase='lobby'; G.ev=null; sync(); };
+$('copyCode').onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Código copiado'),()=>toast(code));
+window.addEventListener('beforeunload',e=>{ if(isHost){ e.preventDefault(); e.returnValue=''; } });
+loadDecks();
+</script>
+</body>
+</html>
