@@ -33,7 +33,7 @@ h2{font-size:1.1rem;margin-bottom:10px}
 .edit.emblem img{outline:3px solid var(--accent);outline-offset:-3px}
 .edit.emblem .star{background:var(--accent);color:#222}
 .code{font-size:2.4rem;letter-spacing:.2em;font-weight:800;color:var(--accent);text-align:center}
-#game{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "players" "board" "actions";padding:8px;gap:8px}
+#game{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top" "actions" "players" "board";align-content:start;padding:8px;gap:8px}
 #top{grid-area:top}#players{grid-area:players}#boardWrap{grid-area:board;min-width:0}#actions{grid-area:actions}
 #top{display:flex;gap:8px;align-items:center}
 #banner{flex:1;min-width:0;position:relative;overflow:hidden;text-align:center;font-weight:800;border-radius:10px;padding:6px 8px;background:var(--panel);min-height:48px;display:flex;flex-direction:column;justify-content:center;cursor:default;
@@ -62,7 +62,7 @@ h2{font-size:1.1rem;margin-bottom:10px}
   .pinfo{font-size:.7rem;line-height:1.25}
 }
 @media (orientation:landscape) and (min-width:900px){
-  #game{grid-template-columns:clamp(220px,20vw,290px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "players board" "actions actions"}
+  #game{grid-template-columns:clamp(220px,20vw,290px) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top top" "actions actions" "players board"}
   #players{flex-direction:column;overflow-y:auto;overflow-x:hidden;justify-content:safe center}
   #players .player{flex:0 0 auto;min-width:0;max-width:none;flex-direction:row;text-align:left;gap:8px}
   #players .mini{width:clamp(72px,calc((100dvh - 170px) / var(--n,3) - 14px),150px)}
@@ -92,7 +92,7 @@ img{-webkit-user-drag:none;user-select:none}
 .back{transform:rotateY(180deg);background:url("card-back.jpg") center/cover,repeating-linear-gradient(45deg,#2d3356 0 8px,#353c66 8px 16px);border:2px solid var(--line);align-items:center;justify-content:center;font-size:1.6rem;color:var(--soft)}
 .guessing .card{outline:2px solid var(--accent)}
 #actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-#actions button{flex:1;max-width:220px;padding:.8em}
+#actions button{flex:1;max-width:220px;padding:.55em}
 .overlay{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
 .box{background:var(--panel);border-radius:18px;padding:20px;text-align:center;width:min(320px,100%)}
 .big{width:min(240px,60vw,40vh);aspect-ratio:1;margin:12px auto;perspective:800px;position:relative}
@@ -112,10 +112,8 @@ img{-webkit-user-drag:none;user-select:none}
 #options{z-index:18}
 #options label{display:block;text-align:left;margin:12px 0}
 #options input{padding:0;accent-color:var(--accent)}
-#emblem{position:fixed;left:50%;top:50%;width:min(42vw,240px);aspect-ratio:1;translate:-50% -50%;z-index:14;pointer-events:none;border:4px solid var(--accent);border-radius:12px;outline:3px solid #222}
-#emblem .front{border-radius:8px}
-#emblem .front span{font-size:1.2rem}
 .dealing #board,.dealing #actions{pointer-events:none}
+#game.dealing #boardWrap{overflow:visible}
 .card.flying{position:relative;z-index:5}
 .deckTag{display:flex;justify-content:center;margin-top:10px;min-width:0}
 .deckTag:empty{display:none}
@@ -141,7 +139,7 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
 #actions{position:relative}
 #actions #reactBtn{flex:0 0 auto;font-size:1.3rem;padding:.3em .8em}
 #reactBtn:not(:disabled){border-color:var(--accent);animation:pulse 1s infinite;outline:2px solid var(--accent)}
-#reactMenu{position:absolute;bottom:calc(100% + 6px);left:50%;translate:-50% 0;z-index:8;display:flex;gap:6px;background:var(--panel);border:3px solid var(--accent);border-radius:14px;padding:8px;white-space:nowrap}
+#reactMenu{position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;z-index:8;display:flex;gap:6px;background:var(--panel);border:3px solid var(--accent);border-radius:14px;padding:8px;white-space:nowrap}
 #actions #reactMenu button{flex:none}
 .normChip{position:absolute;top:3px;right:3px;padding:0 4px;font-size:.85rem;border-radius:8px;z-index:3}
 .normList{text-align:left;margin:10px 0;max-height:55vh;overflow-y:auto}
@@ -240,6 +238,8 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
   <div class="panel hidden" id="hostControls">
     <label class="opt">⏱️ Tiempo por turno
       <select id="optTime"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="90">1 minuto y medio</option><option value="120">2 minutos</option><option value="0">Sin tiempo</option></select></label>
+    <label class="opt">🃏 Fichas en la ronda
+      <select id="optCards"><option value="0" selected>Todas</option><option value="20">20 al azar</option><option value="30">30 al azar</option><option value="40">40 al azar</option><option value="50">50 al azar</option><option value="60">60 al azar</option></select></label>
     <label class="opt"><input type="checkbox" id="optNorms"> 📜 Modo normas (cada jugador recibe una al azar)</label>
     <div class="row"><select id="lobbyDeck" class="hidden"></select><button class="primary" id="startBtn" style="width:100%">Empezar ronda</button></div>
     <div id="lobbyDecks"></div>
@@ -617,7 +617,7 @@ let deck=null;          // baraja de la ronda en este dispositivo
 let view=null;          // estado que ve este dispositivo
 let G=null;             // estado completo (solo anfitrión)
 let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, code='';
-const DEAL_MS=3200;
+const DEAL_MS=2500;
 const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preguntar por los ojos','No puedes decir «hombre» ni «mujer»',
   'No puedes preguntar por la ropa','Tu pregunta debe rimar','Pregunta como si fueras un personaje de la historia','No puedes preguntar por la edad','Tu pregunta solo puede tener 5 palabras'];
 const REACTS={yes:['👍','Sí'],no:['👎','No'],idk:['🤷','No sé']};
@@ -725,8 +725,11 @@ function newRound(d){
     fresh.source=source; G.deck=fresh;
     Object.values(G.conns).forEach(sendDeck);
   }
-  const bag=G.deck.cards.map((_,i)=>i);
-  for(let i=bag.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [bag[i],bag[j]]=[bag[j],bag[i]]; }
+  /* Fichas de esta ronda (en el orden de la baraja). La baraja entera solo se envía una vez. */
+  const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const total=G.deck.cards.length, wanted=+$('optCards').value, all=G.deck.cards.map((_,i)=>i);
+  G.pick=(wanted && wanted<total) ? shuffle(all).slice(0,Math.max(wanted,need)).sort((a,b)=>a-b) : all;
+  const bag=shuffle([...G.pick]);
   G.players.forEach(p=>{ p.secret=p.on?bag.pop():null; p.done=null; p.down=[]; });
   G.opts={time:+$('optTime').value, norms:$('optNorms').checked};
   dealNorms(d);
@@ -755,7 +758,7 @@ function action(pid,m){
     G.mode=m.mode;
   } else if(m.type==='pass'){ if(G.mode!=='ask') return; advance(pid); }
   else if(m.type==='guess'){
-    if(G.mode!=='guess' || !G.deck.cards[m.card]) return;
+    if(G.mode!=='guess' || !G.pick.includes(m.card)) return;
     finish(p, m.card===p.secret);
   }
   sync();
@@ -778,7 +781,7 @@ setInterval(()=>{
 /* Cada jugador recibe el estado SIN su propia ficha mientras siga jugando */
 function viewFor(id){
   return {
-    tag:G.phase==='lobby'?G.tag:null, phase:G.phase, turn:G.turn, turnN:G.turnN||0, mode:G.mode||null, deal:Math.max(0,(G.dealUntil||0)-Date.now()), left:G.turnMs?Math.max(0,(G.deadline||0)-Date.now()):0, limit:G.turnMs||0, podium:!!G.podium, norms:!!G.opts.norms, round:G.round, ev:G.ev, deckId:G.deck&&G.deck.id,
+    tag:G.phase==='lobby'?G.tag:null, phase:G.phase, pick:G.pick||[], turn:G.turn, turnN:G.turnN||0, mode:G.mode||null, deal:Math.max(0,(G.dealUntil||0)-Date.now()), left:G.turnMs?Math.max(0,(G.deadline||0)-Date.now()):0, limit:G.turnMs||0, podium:!!G.podium, norms:!!G.opts.norms, round:G.round, ev:G.ev, deckId:G.deck&&G.deck.id,
     canPass:G.phase==='play' && pending().length>1,
     players:G.players.map(p=>({id:p.id,name:p.name,score:p.score,hearts:p.hearts||0,on:p.on,done:p.done||null,
       inRound:p.secret!=null, down:p.down||[], norm:p.norm||null,
@@ -885,20 +888,19 @@ function apply(v){
 let splashTimer, dealTimers=[];
 function stopDeal(){
   dealTimers.forEach(clearTimeout); dealTimers=[];
-  $('emblem')?.remove(); $('game').classList.remove('dealing');
+  $('game').classList.remove('dealing');
 }
-/* Muestra el emblema y reparte las fichas desde el centro, de una en una */
+/* Las fichas salen una a una desde el icono de la baraja */
 function deal(){
-  const cards=[...$('board').children], n=cards.length, start=800, step=Math.min(90,1800/n);
-  const emb=el('div'); emb.id='emblem'; emb.append(face(deck.emblem||0)); emb.querySelector('span').textContent=deck.name; document.body.append(emb);
+  const cards=[...$('board').children], n=cards.length, start=300, step=Math.min(90,1800/n);
   $('game').classList.add('dealing');
-  const cx=innerWidth/2, cy=innerHeight/2;
+  const from=$('gameTag').getBoundingClientRect();
   cards.forEach((b,k)=>{
-    const r=b.getBoundingClientRect(), dx=cx-(r.left+r.width/2), dy=cy-(r.top+r.height/2);
+    const r=b.getBoundingClientRect(), dx=from.left+from.width/2-(r.left+r.width/2), dy=from.top+from.height/2-(r.top+r.height/2);
     b.style.opacity=0;
     dealTimers.push(setTimeout(()=>{
       b.style.opacity=''; b.classList.add('flying'); play('flip');
-      b.animate([{transform:`translate(${dx}px,${dy}px) scale(1.6) rotate(-12deg)`},{transform:'none'}],{duration:350,easing:'cubic-bezier(.2,.8,.3,1)'})
+      b.animate([{transform:`translate(${dx}px,${dy}px) scale(${from.width/r.width}) rotate(-20deg)`},{transform:'none'}],{duration:350,easing:'cubic-bezier(.2,.8,.3,1)'})
         .onfinish=()=>b.classList.remove('flying');
     }, start+k*step));
   });
@@ -910,8 +912,8 @@ function face(i){
 }
 function buildBoard(){
   $('board').innerHTML='';
-  deck.cards.forEach((c,i)=>{
-    const b=el('button','card'), inner=el('div','inner');
+  view.pick.forEach(i=>{
+    const c=deck.cards[i], b=el('button','card'), inner=el('div','inner');
     b.setAttribute('aria-label',c.name);
     inner.append(face(i), el('div','face back','?')); b.append(inner);
     b.onclick=()=>{
@@ -926,7 +928,7 @@ function buildBoard(){
 }
 function fit(){
   if(!deck || $('game').classList.contains('hidden')) return;
-  const wrap=$('boardWrap'), W=wrap.clientWidth-8, H=wrap.clientHeight-8, n=deck.cards.length, gap=6;
+  const wrap=$('boardWrap'), W=wrap.clientWidth-8, H=wrap.clientHeight-8, n=view.pick.length, gap=6;
   let best={w:0,c:1};
   for(let c=1;c<=n;c++){
     const r=Math.ceil(n/c), w=Math.min((W-gap*(c-1))/c, (H-gap*(r-1))/r);
@@ -951,7 +953,7 @@ function renderGame(){
   const who=`Turno de ${turn?turn.name:'…'}`;
   $('bannerText').textContent = v.phase==='over' ? '🏁 Ronda terminada'
     : guessing ? '🎯 Pulsa la ficha que crees que tienes'
-    : mine ? (v.mode==='ask'?'⭐ Haz tu pregunta':'⭐ ¡Tu turno! ¿Preguntar o adivinar?')
+    : mine ? (v.mode==='ask'?'⭐ Haz tu pregunta':'⭐ ¡Tu turno!')
     : v.mode==='ask' ? `${who} · 💬 ¡Responded!`
     : v.mode==='guess' ? `${who} · 🎯 Va a adivinar`
     : turn ? `${who} · ✋ No respondáis todavía` : who;
@@ -971,9 +973,9 @@ function renderGame(){
     info.append(el('b','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''}`));
     if(!c && !p.inRound) info.append(el('span','','Próxima ronda'));
     if(p.inRound){
-      const off=new Set(p.id===myId?down:p.down), n=deck.cards.length, map=el('div','map');
+      const off=new Set(p.id===myId?down:p.down), n=view.pick.length, map=el('div','map');
       map.style.gridTemplateColumns=`repeat(${Math.ceil(Math.sqrt(n*1.4))},1fr)`;
-      for(let k=0;k<n;k++) map.append(el('i',off.has(k)?'off':''));
+      view.pick.forEach(k=>map.append(el('i',off.has(k)?'off':'')));
       info.append(map, el('span','soft',`Quedan ${n-off.size}`));
     }
     info.append(el('span','soft',`${p.score} ${p.score===1?'pt':'pts'} ${p.done==='won'?'✅':p.done==='lost'?'❌':''}${p.on?'':' · desconectado'}`));
