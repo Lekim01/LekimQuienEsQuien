@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>¿Quién es quién?</title>
+<title>¿Es correcto descubrir?</title>
 <script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <style>
 :root{--bg:#171a2b;--panel:#232842;--line:#3a4167;--txt:#f4f5fb;--soft:#a9aed0;--accent:#ffc83d;--ok:#3ecf8e;--bad:#ff6b6b}
@@ -33,14 +33,21 @@ h2{font-size:1.1rem;margin-bottom:10px}
 .edit.emblem img{outline:3px solid var(--accent);outline-offset:-3px}
 .edit.emblem .star{background:var(--accent);color:#222}
 .code{font-size:2.4rem;letter-spacing:.2em;font-weight:800;color:var(--accent);text-align:center}
-#game{height:100dvh;display:flex;flex-direction:column;padding:8px;gap:8px}
+#game{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "players" "board" "actions";padding:8px;gap:8px}
+#top{grid-area:top}#players{grid-area:players}#boardWrap{grid-area:board;min-width:0}#actions{grid-area:actions}
 #top{display:flex;gap:8px;align-items:center}
-#banner{flex:1;text-align:center;font-weight:800;border-radius:10px;padding:8px;background:var(--panel)}
-#banner.mine{background:var(--accent);color:#222;animation:pulse 1.4s infinite}
-@keyframes pulse{50%{box-shadow:0 0 18px var(--accent)}}
+#banner{flex:1;min-width:0;position:relative;overflow:hidden;text-align:center;font-weight:800;border-radius:10px;padding:6px 8px;background:var(--panel);min-height:48px;display:flex;flex-direction:column;justify-content:center;cursor:default;
+  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
+#bar{position:absolute;left:0;top:0;bottom:0;width:0}
+#bannerText,#bannerSub{position:relative;line-height:1.25}
+#bannerSub{font-size:.8rem;color:#ffe9a8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#bannerSub:empty{display:none}
+#banner.norms{cursor:pointer}
+#banner.mine{outline:3px solid var(--accent);outline-offset:1px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{outline-color:#fff}}
 #players{display:flex;gap:6px;overflow-x:auto;padding:3px;flex:none;justify-content:safe center}
 .player{flex:1 1 0;min-width:70px;max-width:170px;display:flex;flex-direction:column;gap:3px;align-items:center;background:var(--panel);border:2px solid transparent;border-radius:10px;padding:5px;text-align:center}
-.player.turn{border-color:var(--accent);box-shadow:0 0 10px #ffc83d88}
+.player.turn{border-color:var(--accent);outline:2px solid var(--accent)}
 .player.off{opacity:.45}
 .mini{width:clamp(70px,17vh,170px);aspect-ratio:1;position:relative;cursor:zoom-in;max-width:100%;flex:none;border-radius:8px;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:2.4rem;overflow:hidden}
 .mini .front span{font-size:.75rem}
@@ -55,17 +62,17 @@ h2{font-size:1.1rem;margin-bottom:10px}
   .pinfo{font-size:.7rem;line-height:1.25}
 }
 @media (orientation:landscape) and (min-width:900px){
-  .player{flex-direction:row;text-align:left;max-width:270px;gap:8px}
-  .mini{width:clamp(90px,19vh,190px)}
-  .map{margin:4px 0}
+  #game{grid-template-columns:clamp(220px,20vw,290px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "players board" "actions actions"}
+  #players{flex-direction:column;overflow-y:auto;overflow-x:hidden;justify-content:safe center}
+  #players .player{flex:0 0 auto;min-width:0;max-width:none;flex-direction:row;text-align:left;gap:8px}
+  #players .mini{width:clamp(72px,calc((100dvh - 170px) / var(--n,3) - 14px),150px)}
+  .map{margin:3px 0}
 }
-#timer{height:10px;flex:none;border-radius:6px;background:#0b0d18}
-#bar{height:100%;width:100%;border-radius:6px}
-#timer.low{animation:shake .35s linear infinite}
-#timer.critical{animation:shake .14s linear infinite;box-shadow:0 0 12px var(--bad)}
+#banner.low{animation:shake .35s linear infinite}
+#banner.critical{animation:shake .14s linear infinite;outline:3px solid var(--bad)}
 @keyframes shake{25%{transform:translate(-3px,1px)}75%{transform:translate(3px,-1px)}}
 #splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:15}
-#splash div{font-size:clamp(2.4rem,11vw,6rem);font-weight:900;color:#222;background:var(--accent);padding:.2em .7em;border-radius:24px;box-shadow:0 0 60px var(--accent);animation:splash 1.6s ease forwards;text-align:center}
+#splash div{font-size:clamp(2.4rem,11vw,6rem);font-weight:900;color:#222;background:var(--accent);padding:.2em .7em;border-radius:24px;border:5px solid #222;outline:4px solid #fff;animation:splash 1.6s ease forwards;text-align:center}
 @keyframes splash{0%{opacity:0;transform:scale(.3) rotate(-8deg)}20%{opacity:1;transform:scale(1.1) rotate(2deg)}30%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-40px)}}
 #boardWrap{flex:1;min-height:0;overflow:hidden;display:flex}
 #boardWrap.scroll{overflow-y:auto;overflow-x:hidden}
@@ -99,13 +106,13 @@ img{-webkit-user-drag:none;user-select:none}
 #plus{font-size:4rem;font-weight:900;color:var(--ok);height:1.3em;opacity:0}
 #plus.show{animation:pop .9s cubic-bezier(.2,1.6,.4,1) forwards}
 #plus.bad{color:var(--bad)}
-@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.2)}to{opacity:1;transform:none;text-shadow:0 0 24px currentColor}}
+@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.2)}to{opacity:1;transform:none}}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;padding:10px 16px;border-radius:10px;z-index:20;max-width:90%;text-align:center}
-#gear{position:fixed;top:8px;right:8px;z-index:12;width:42px;height:42px;padding:0;font-size:1.3rem}
+#gear{position:absolute;top:8px;right:8px;z-index:12;width:42px;height:42px;padding:0;font-size:1.3rem}
 #options{z-index:18}
 #options label{display:block;text-align:left;margin:12px 0}
 #options input{padding:0;accent-color:var(--accent)}
-#emblem{position:fixed;left:50%;top:50%;width:min(42vw,240px);aspect-ratio:1;translate:-50% -50%;z-index:14;pointer-events:none;border:4px solid var(--accent);border-radius:12px;box-shadow:0 0 50px var(--accent)}
+#emblem{position:fixed;left:50%;top:50%;width:min(42vw,240px);aspect-ratio:1;translate:-50% -50%;z-index:14;pointer-events:none;border:4px solid var(--accent);border-radius:12px;outline:3px solid #222}
 #emblem .front{border-radius:8px}
 #emblem .front span{font-size:1.2rem}
 .dealing #board,.dealing #actions{pointer-events:none}
@@ -115,27 +122,39 @@ img{-webkit-user-drag:none;user-select:none}
 .cover{position:relative;display:block;width:var(--size,180px);aspect-ratio:1;flex:none;border-radius:12px;overflow:hidden;border:3px solid var(--accent);background:var(--line);padding:0}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cover span{position:absolute;left:0;right:0;bottom:0;padding:0 4px 4px;text-align:center;color:#fff;font-weight:900;line-height:1.15;font-size:calc(var(--size,180px)/9);overflow-wrap:anywhere;
-  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 0 6px #000}
+  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000}
 #gameTag{margin:0}
-#gameTag .cover{--size:78px;border-width:2px;border-radius:8px}
-#gameTag .cover span{font-size:10px;letter-spacing:-.2px;padding:0 1px 1px}
+#gameTag .cover{--size:56px;border-width:2px;border-radius:8px}
+#gameTag .cover span{display:none}
 .gallery{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:12px;max-height:46vh;overflow-y:auto;padding:4px}
 .gallery .cover{--size:150px;border-color:var(--line);cursor:pointer}
-.gallery .cover.sel{border-color:var(--accent);box-shadow:0 0 14px var(--accent)}
+.gallery .cover.sel{border-color:var(--accent);outline:3px solid var(--accent)}
 .edit img{cursor:grab;-webkit-user-drag:element}
 .edit.over{outline:3px dashed var(--accent);outline-offset:2px;border-radius:10px}
 .move{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;margin-top:3px}
 .edit .move button{position:static;background:var(--panel);border:1px solid var(--line);padding:.1em .9em}
 textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--line);border-radius:10px;padding:.6em .8em;width:100%;resize:vertical}
 .player{position:relative}
-.bubble{position:absolute;left:50%;top:30%;translate:-50% -50%;z-index:6;background:#fff;color:#1c1f30;border-radius:18px;padding:4px 10px;text-align:center;font-weight:900;white-space:nowrap;box-shadow:0 4px 16px #000a;pointer-events:none;animation:bubble .35s cubic-bezier(.2,1.7,.4,1)}
+.bubble{position:absolute;left:50%;top:30%;translate:-50% -50%;z-index:6;background:#fff;color:#1c1f30;border-radius:18px;padding:4px 10px;text-align:center;font-weight:900;white-space:nowrap;border:3px solid #222;pointer-events:none;animation:bubble .35s cubic-bezier(.2,1.7,.4,1)}
 .bubble big{display:block;font-size:2rem;line-height:1.1}
 @keyframes bubble{from{scale:.2}}
-.norm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.7rem;line-height:1.2;color:var(--accent);cursor:pointer}
-.pinfo .norm{white-space:normal}
-.pinfo button{padding:.2em .5em;font-size:.75rem;background:var(--bad);border-color:var(--bad);color:#200;margin-top:3px}
-#myNorm{flex:none;text-align:center;font-weight:700;font-size:.9rem;border:2px dashed var(--accent);border-radius:10px;padding:4px 8px}
-#actions .react{max-width:150px}
+#actions{position:relative}
+#actions #reactBtn{flex:0 0 auto;font-size:1.3rem;padding:.3em .8em}
+#reactBtn:not(:disabled){border-color:var(--accent);animation:pulse 1s infinite;outline:2px solid var(--accent)}
+#reactMenu{position:absolute;bottom:calc(100% + 6px);left:50%;translate:-50% 0;z-index:8;display:flex;gap:6px;background:var(--panel);border:3px solid var(--accent);border-radius:14px;padding:8px;white-space:nowrap}
+#actions #reactMenu button{flex:none}
+.normChip{position:absolute;top:3px;right:3px;padding:0 4px;font-size:.85rem;border-radius:8px;z-index:3}
+.normList{text-align:left;margin:10px 0;max-height:55vh;overflow-y:auto}
+.normList p{margin-bottom:10px;padding:8px 10px;border:2px solid var(--line);border-radius:10px}
+.normList p.me{border-color:var(--accent)}
+h1{padding:0 36px;font-size:clamp(1.4rem,6.6vw,1.9rem);text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 0 #000,3px 0 0 #000,-3px 0 0 #000,0 -3px 0 #000}
+#hostBtn{display:block;width:100%;margin-bottom:6px;padding:.9em;font-size:1.15rem;border:3px solid #222}
+#chosen{text-align:center;font-weight:700;margin-bottom:14px;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
+h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
+.panel .gallery{max-height:none;justify-content:flex-start}
+#lobbyDecks .gallery{max-height:40vh}
+#waiting{text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;color:#fff}
+.fondo-orilla{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;object-fit:cover;object-position:50% 100%;image-rendering:pixelated;z-index:-1;pointer-events:none}
 .opt{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .opt select{flex:1;width:auto}
 .opt input{width:auto;transform:scale(1.4)}
@@ -155,7 +174,7 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
 <body>
 
 <section id="home" class="screen">
-  <h1>🕵️ ¿Quién es quién?</h1>
+  <h1>¿Es correcto descubrir?</h1>
   <div class="panel">
     <h2>Tu nombre</h2>
     <input id="name" maxlength="14" placeholder="Escribe tu nombre">
@@ -168,9 +187,11 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
       <button class="primary" id="joinBtn">Entrar</button>
     </div>
   </div>
+  <button class="primary" id="hostBtn">Crear sala</button>
+  <p id="chosen"></p>
   <div class="panel">
-    <h2>Crear una partida</h2>
-    <p class="soft">Elige o crea una baraja. Solo la necesita quien crea la sala.</p>
+    <h2>Barajas</h2>
+    <p class="soft">Elige la baraja para tu sala. Solo la necesita quien la crea.</p>
     <div class="row" style="margin-top:10px">
       <select id="deckSelect" class="hidden"></select>
       <button id="newDeck">Nueva</button>
@@ -178,8 +199,7 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
       <button id="importBtn">Importar</button>
       <input type="file" id="importFile" accept=".json" class="hidden">
     </div>
-    <div id="homeDecks" class="gallery"></div>
-    <button class="primary" id="hostBtn" style="width:100%;margin-top:12px">Crear sala</button>
+    <div id="homeDecks"></div>
   </div>
 </section>
 
@@ -222,24 +242,21 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
       <select id="optTime"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="90">1 minuto y medio</option><option value="120">2 minutos</option><option value="0">Sin tiempo</option></select></label>
     <label class="opt"><input type="checkbox" id="optNorms"> 📜 Modo normas (cada jugador recibe una al azar)</label>
     <div class="row"><select id="lobbyDeck" class="hidden"></select><button class="primary" id="startBtn" style="width:100%">Empezar ronda</button></div>
-    <div id="lobbyDecks" class="gallery"></div>
+    <div id="lobbyDecks"></div>
   </div>
   <p class="soft" id="waiting" style="text-align:center">Esperando a que empiece quien creó la sala…</p>
   <button id="lobbyLeave" style="display:block;margin:12px auto">Abandonar partida</button>
 </section>
 
 <section id="game" class="hidden">
-  <div id="top"><div id="gameTag" class="deckTag"></div><div id="banner"></div></div>
+  <div id="top"><div id="gameTag" class="deckTag"></div><div id="banner"><i id="bar"></i><div id="bannerText"></div><div id="bannerSub"></div></div></div>
   <div id="players"></div>
-  <div id="timer"><div id="bar"></div></div>
-  <div id="myNorm" class="hidden"></div>
   <div id="boardWrap"><div id="board"></div></div>
   <div id="actions">
     <button id="passBtn">Preguntar</button>
     <button id="guessBtn" class="primary">Adivinar</button>
-    <button class="react hidden" data-r="yes">👍 Sí</button>
-    <button class="react hidden" data-r="no">👎 No</button>
-    <button class="react hidden" data-r="idk">🤷 No sé</button>
+    <button id="reactBtn" class="hidden" title="Responder" aria-label="Responder">💬</button>
+    <div id="reactMenu" class="hidden"><button data-r="yes">👍 Sí</button><button data-r="no">👎 No</button><button data-r="idk">🤷 No sé</button></div>
     <button id="podiumBtn" class="hidden">🏆 Ver podio</button>
     <button id="nextBtn" class="primary hidden">Otra ronda</button>
     <button id="restartBtn" class="hidden">Reiniciar partida</button>
@@ -257,6 +274,7 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
   <label>Botones <input type="range" data-vol="click" min="0" max="100"></label>
   <label>Girar y repartir cartas <input type="range" data-vol="flip" min="0" max="100"></label>
   <label>Avisos (turno, acierto y fallo) <input type="range" data-vol="alert" min="0" max="100"></label>
+  <label>Olas del menú <input type="range" data-vol="waves" min="0" max="100"></label>
   <label>Música del menú <input type="range" data-vol="music" min="0" max="100"></label>
   <label>Música de la partida <input type="range" data-vol="gameMusic" min="0" max="100"></label>
   <button class="primary" id="optionsClose">Cerrar</button>
@@ -279,7 +297,7 @@ const SOUNDS={flip:'card-voltear.mp3', click:'ui-click.mp3', win:'Adivinado.mp3'
 const AC=window.AudioContext||window.webkitAudioContext, audio=AC?new AC():null, buffers={};
 if(audio) for(const [k,f] of Object.entries(SOUNDS))
   fetch(f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>audio.decodeAudioData(b)).then(b=>buffers[k]=b).catch(()=>{});
-const vol={click:70,flip:70,alert:80,music:40,gameMusic:30};
+const vol={click:70,flip:70,alert:80,music:40,gameMusic:30,waves:35};
 try{ Object.assign(vol,JSON.parse(localStorage.getItem('qeqVol'))); }catch(e){}
 const TRACKS=['music','gameMusic'], gains={};
 const level = id => vol[id]/100;
@@ -313,7 +331,7 @@ function play(k){
 document.querySelectorAll('[data-vol]').forEach(i=>{
   i.value=vol[i.dataset.vol];
   i.oninput=()=>{ vol[i.dataset.vol]=+i.value; try{ localStorage.setItem('qeqVol',JSON.stringify(vol)); }catch(e){} setMusicVolume(); syncMusic(); };
-  i.onchange=()=>{ const k=i.dataset.vol; if(!TRACKS.includes(k)) play(k==='alert'?'turn':k); };
+  i.onchange=()=>{ const k=i.dataset.vol; if(!TRACKS.includes(k) && k!=='waves') play(k==='alert'?'turn':k); };
 });
 $('gear').onclick=()=>$('options').classList.remove('hidden');
 $('optionsClose').onclick=()=>$('options').classList.add('hidden');
@@ -321,7 +339,7 @@ $('optionsClose').onclick=()=>$('options').classList.add('hidden');
 ['dragstart','contextmenu'].forEach(t=>$('game').addEventListener(t,e=>e.preventDefault()));
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
-  if(b && !b.classList.contains('card') && (b.closest('#home,#edit,#lobby,#actions,#gear,#options,#modal'))) play('click');
+  if(b && !b.classList.contains('card') && (b.closest('#home,#edit,#lobby,#actions,#gear,#options,#modal,#players'))) play('click');
 },true);
 
 /* ---------- Perfil y corazones de Reki (se guardan en este navegador) ---------- */
@@ -376,7 +394,22 @@ async function dbOp(mode, fn){
   return new Promise((res,rej)=>{ const tx=db.transaction('decks',mode); const r=fn(tx.objectStore('decks')); tx.oncomplete=()=>res(r.result); tx.onerror=()=>rej(tx.error); });
 }
 let remote = [];   // mazos subidos al repositorio (Mazo_*.json)
-const allDecks = () => remote.concat(memory);
+/* Mazos incluidos en el juego: se dibujan con los emojis del dispositivo */
+const ANIMALS='🐶Perro 🐱Gato 🐭Ratón 🐹Hámster 🐰Conejo 🦊Zorro 🐻Oso 🐼Panda 🐨Koala 🐯Tigre 🦁León 🐮Vaca 🐷Cerdo 🐸Rana 🐵Mono 🐔Gallina 🐧Pingüino 🐤Pollito 🦆Pato 🦅Águila 🦉Búho 🦇Murciélago 🐺Lobo 🐗Jabalí 🐴Caballo 🦄Unicornio 🐝Abeja 🦋Mariposa 🐌Caracol 🐞Mariquita 🐜Hormiga 🕷️Araña 🦂Escorpión 🐢Tortuga 🐍Serpiente 🦎Lagarto 🦖T-Rex 🦕Diplodocus 🐙Pulpo 🦑Calamar 🦐Gamba 🦀Cangrejo 🐡Pez_globo 🐠Pez_tropical 🐬Delfín 🐳Ballena 🦈Tiburón 🐊Cocodrilo 🦓Cebra 🦍Gorila 🐘Elefante 🦏Rinoceronte 🦛Hipopótamo 🐪Camello 🦒Jirafa 🦘Canguro 🦌Ciervo 🦚Pavo_real 🦜Loro 🦩Flamenco';
+const JOBS='👩‍⚕️Médica 👨‍🎓Estudiante 👩‍🏫Profesora 👨‍⚖️Juez 👩‍🌾Agricultora 👨‍🍳Cocinero 👩‍🔧Mecánica 👨‍🏭Obrero 👩‍💼Empresaria 👨‍🔬Científico 👩‍💻Programadora 👨‍🎤Cantante 👩‍🎨Pintora 👨‍✈️Piloto 👩‍🚀Astronauta 👨‍🚒Bombero 👮‍♀️Policía 🕵️Detective 💂Guardia_real 👷‍♀️Albañil 🤴Príncipe 👸Princesa 🧙‍♂️Mago 🧚‍♀️Hada 🦸‍♀️Superheroína 🦹‍♂️Villano 🎅Papá_Noel 🤡Payaso 🏄‍♂️Surfista 🚴‍♀️Ciclista 🏊‍♂️Nadador 💇‍♀️Peluquera 💃Bailarina 🧛‍♂️Vampiro 🧜‍♀️Sirena 👰Novia';
+function emojiDeck(id,name,list){
+  const cards=list.split(' ').map((t,i)=>{
+    const k=t.search(/[A-ZÁÉÍÓÚ]/), c=el('canvas'); c.width=c.height=360;
+    const x=c.getContext('2d'); x.fillStyle=`hsl(${i*67%360},55%,78%)`; x.fillRect(0,0,360,360);
+    x.font='230px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#000';
+    x.fillText(t.slice(0,k),180,168);
+    return {name:t.slice(k).replace(/_/g,' '), img:c.toDataURL('image/jpeg',.85)};
+  });
+  return {id, name, cards, builtin:true};
+}
+let builtin=[];
+const gameDecks = () => remote.concat(builtin);
+const allDecks = () => gameDecks().concat(memory);
 const validCards = d => Array.isArray(d.cards) && d.cards.every(c=>typeof c.name==='string' && String(c.img).startsWith('data:image/'));
 const loading={};
 async function getDeck(id){
@@ -394,7 +427,7 @@ function fillSelects(selected){
   for(const id of ['deckSelect','lobbyDeck']){
     const s=$(id), prev=selected||s.value; s.innerHTML='';
     if(!allDecks().length) s.append(new Option('(Aún no hay barajas)',''));
-    allDecks().forEach(d=>s.append(new Option(`${d.remote?'⭐ ':''}${d.name}${d.cards?` (${d.cards.length})`:''}`,d.id)));
+    allDecks().forEach(d=>s.append(new Option(d.name,d.id)));
     if(allDecks().some(d=>d.id===prev)) s.value=prev;
   }
   fillGallery('deckSelect','homeDecks'); fillGallery('lobbyDeck','lobbyDecks');
@@ -406,18 +439,29 @@ function cover(d,tag){
 }
 /* Galería de barajas: el desplegable oculto guarda cuál está elegida */
 function fillGallery(selectId,boxId){
-  const s=$(selectId), box=$(boxId), top=box.scrollTop; box.innerHTML='';
-  if(!allDecks().length) box.append(el('p','soft','Aún no hay barajas. Pulsa «Nueva» para crear una.'));
-  allDecks().forEach(d=>{
-    const b=cover(d,'button'); if(d.id===s.value) b.classList.add('sel');
-    b.title=d.cards?`${d.name} (${d.cards.length} fichas)`:d.name;
-    b.onclick=()=>{ s.value=d.id; fillGallery(selectId,boxId); s.onchange&&s.onchange(); };
-    box.append(b);
-  });
-  box.scrollTop=top;
+  const s=$(selectId), box=$(boxId), old=[...box.querySelectorAll('.gallery')].map(g=>g.scrollTop); box.innerHTML='';
+  for(const [title,list] of [['Mazos del juego',gameDecks()],['Mis barajas',memory]]){
+    const g=el('div','gallery');
+    list.forEach(d=>{
+      const b=cover(d,'button'); if(d.id===s.value) b.classList.add('sel');
+      b.title=d.cards?`${d.name} (${d.cards.length} fichas)`:d.name;
+      b.onclick=()=>{ picked=true; s.value=d.id; fillGallery(selectId,boxId); s.onchange&&s.onchange(); };
+      g.append(b);
+    });
+    if(!list.length) g.append(el('p','soft','Aún no tienes barajas propias. Pulsa «Nueva» para crear una.'));
+    box.append(el('h3','',title), g);
+  }
+  [...box.querySelectorAll('.gallery')].forEach((g,i)=>g.scrollTop=old[i]||0);
+  if(selectId==='deckSelect') showChosen();
 }
+function showChosen(){
+  const d=allDecks().find(d=>d.id===$('deckSelect').value);
+  $('chosen').textContent=d?`Baraja elegida: ${d.name}${d.cards?` (${d.cards.length} fichas)`:''}`:'';
+}
+let picked=false;
 async function loadDecks(selected){
   memory = (await dbOp('readonly',s=>s.getAll())) || memory;
+  if(!builtin.length) builtin=[emojiDeck('builtin:animales','Animales',ANIMALS), emojiDeck('builtin:oficios','Oficios',JOBS)];
   fillSelects(selected);
 }
 /* En GitHub Pages busca los archivos Mazo_*.json del repositorio */
@@ -431,7 +475,7 @@ async function loadRemote(){
       .sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}))
       .map(f=>({id:'repo:'+f.name, file:f.name, remote:true, cards:null,
         name:f.name.replace(/\.json$/i,'').replace(/^mazo[_ -]+(\d+[_ -]+)?/i,'').replace(/_/g,' ')}));
-    fillSelects();
+    fillSelects(picked||!remote.length?undefined:remote[0].id);
     for(const d of remote) await getDeck(d.id);   // para mostrar sus emblemas
   }catch(e){}
 }
@@ -454,7 +498,8 @@ function stripNames(cards,text){
 let draft;
 function openEditor(deck){
   draft = deck ? structuredClone(deck) : {id:uid(), name:'', cards:[]};
-  if(draft.remote){ draft.id=uid(); delete draft.remote; delete draft.file; }  // se edita una copia
+  if(draft.remote||draft.builtin){ draft.id=uid(); delete draft.remote; delete draft.builtin; delete draft.file; }  // los del juego se editan como copia
+  $('deleteDeck').classList.toggle('hidden',!memory.some(d=>d.id===draft.id));
   $('deckName').value=draft.name; $('deckNorms').value=draft.norms||''; renderEditor(); show('edit');
 }
 function renderEditor(){
@@ -539,7 +584,7 @@ $('saveDeck').onclick=async()=>{
   draft.name=$('deckName').value.trim()||'Mi baraja';
   try{ await dbOp('readwrite',s=>s.put(draft)); }catch(e){ toast('No se pudo guardar en el navegador. Exporta la baraja.'); }
   memory=memory.filter(d=>d.id!==draft.id).concat(structuredClone(draft));
-  await loadDecks(draft.id); show('home');
+  picked=true; await loadDecks(draft.id); show('home');
 };
 $('exportDeck').onclick=()=>{
   draft.norms=$('deckNorms').value.trim();
@@ -615,7 +660,7 @@ function accept(conn){
       if(G.deck) sendDeck(conn);
       if(G.phase==='play' && !G.turn) advance(null);
       sync();
-    } else if(pid && ['choose','pass','guess','flips','react','caught'].includes(m.type)) action(pid,m);
+    } else if(pid && ['choose','pass','guess','flips','react'].includes(m.type)) action(pid,m);
   });
   const gone=()=>{
     if(!pid || G.conns[pid]!==conn) return;
@@ -699,12 +744,6 @@ function action(pid,m){
     Object.values(G.conns).forEach(c=>c.send({type:'react', id:pid, r:m.r}));
     return showReaction(pid,m.r);
   }
-  if(m.type==='caught'){
-    if(G.phase!=='play' || pid===G.turn || m.turnN!==G.turnN || !G.opts.norms || G.mode==='guess' || pending().length<2) return;
-    const c=G.players.find(x=>x.id===G.turn), note={type:'note', text:`🚨 ¡${p.name} ha pillado a ${c.name}! Pierde el turno.`};
-    Object.values(G.conns).forEach(x=>x.send(note)); toast(note.text);
-    advance(G.turn); return sync();
-  }
   if(m.type==='flips'){
     if(G.phase==='lobby' || !Array.isArray(m.list)) return;
     p.down=[...new Set(m.list)].filter(i=>G.deck.cards[i]); return sync();
@@ -779,7 +818,6 @@ function connect(name){
       else if(m.type==='card'){ incoming.cards[m.i]={name:m.name,img:m.img,info:String(m.info||'')}; if(++incoming.got===incoming.n){ deck=incoming; if(view) apply(view); } }
       else if(m.type==='state') apply(m.view);
       else if(m.type==='react') showReaction(m.id,m.r);
-      else if(m.type==='note') toast(String(m.text));
       else if(m.type==='closed'){ goHome(); toast('Quien creó la sala ha cerrado la partida'); }
     });
     const mine=hostConn;
@@ -909,10 +947,18 @@ function renderGame(){
   const v=view, me=v.players.find(p=>p.id===myId), turn=v.players.find(p=>p.id===v.turn);
   const mine=v.turn===myId;
   deckTag($('gameTag'),deck);
-  $('banner').classList.toggle('mine',mine);
-  $('banner').textContent = v.phase==='over' ? '🏁 Ronda terminada'
-    : guessing ? 'Pulsa la ficha que crees que tienes'
-    : mine ? '⭐ ¡Es tu turno!' : `Turno de ${turn?turn.name:'…'}`;
+  $('banner').classList.toggle('mine',mine&&v.phase==='play');
+  const who=`Turno de ${turn?turn.name:'…'}`;
+  $('bannerText').textContent = v.phase==='over' ? '🏁 Ronda terminada'
+    : guessing ? '🎯 Pulsa la ficha que crees que tienes'
+    : mine ? (v.mode==='ask'?'⭐ Haz tu pregunta':'⭐ ¡Tu turno! ¿Preguntar o adivinar?')
+    : v.mode==='ask' ? `${who} · 💬 ¡Responded!`
+    : v.mode==='guess' ? `${who} · 🎯 Va a adivinar`
+    : turn ? `${who} · ✋ No respondáis todavía` : who;
+  const hasNorms=v.phase==='play' && v.players.some(p=>p.norm);
+  $('bannerSub').textContent=hasNorms&&me?.norm?'📜 Tu norma: '+me.norm:'';
+  $('banner').classList.toggle('norms',hasNorms);
+  $('players').style.setProperty('--n',v.players.length);
   $('board').classList.toggle('guessing',guessing);
   $('players').innerHTML='';
   v.players.forEach((p,i)=>{
@@ -923,7 +969,7 @@ function renderGame(){
     else mini.textContent=p.inRound?'?':'–';
     const info=el('div','pinfo');
     info.append(el('b','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''}`));
-    if(!c) info.append(el('span','',p.inRound?'Ficha oculta':'Próxima ronda'));
+    if(!c && !p.inRound) info.append(el('span','','Próxima ronda'));
     if(p.inRound){
       const off=new Set(p.id===myId?down:p.down), n=deck.cards.length, map=el('div','map');
       map.style.gridTemplateColumns=`repeat(${Math.ceil(Math.sqrt(n*1.4))},1fr)`;
@@ -932,14 +978,7 @@ function renderGame(){
     }
     info.append(el('span','soft',`${p.score} ${p.score===1?'pt':'pts'} ${p.done==='won'?'✅':p.done==='lost'?'❌':''}${p.on?'':' · desconectado'}`));
     if(p.norm && p.id!==myId){
-      const n=el('span','norm','📜 '+p.norm);
-      n.onclick=()=>{ const b=openBox('zoom'), ok=el('button','','Cerrar'); ok.onclick=closeBox; b.append(el('h2','',`Norma de ${p.name}`), el('p','info',p.norm), ok); };
-      info.append(n);
-    }
-    if(v.norms && p.id===v.turn && !mine && v.canPass && v.mode!=='guess'){
-      const b=el('button','','🚨 ¡Pillado!'), turnN=v.turnN;
-      b.onclick=()=>{ if(confirm(`¿${p.name} se ha saltado su norma? Perderá el turno.`)) send({type:'caught',turnN}); };
-      info.append(b);
+      const chip=el('button','normChip','📜'); chip.title='Ver normas'; chip.onclick=showNorms; box.append(chip);
     }
     const re=reactions[p.id];
     if(re){ const bub=el('div','bubble'); bub.append(el('big','',REACTS[re.r][0]), REACTS[re.r][1]); box.append(bub); }
@@ -947,10 +986,10 @@ function renderGame(){
   });
   const over=v.phase==='over';
   const answering=!over && !mine && v.mode==='ask';
-  $('passBtn').classList.toggle('hidden',over||answering); $('guessBtn').classList.toggle('hidden',over||answering);
-  document.querySelectorAll('.react').forEach(b=>b.classList.toggle('hidden',!answering));
+  $('passBtn').classList.toggle('hidden',over); $('guessBtn').classList.toggle('hidden',over);
+  $('reactBtn').classList.toggle('hidden',over||mine||!v.turn); $('reactBtn').disabled=!answering;
+  if(!answering) $('reactMenu').classList.add('hidden');
   $('podiumBtn').classList.toggle('hidden',!(over&&isHost));
-  $('myNorm').classList.toggle('hidden',!me?.norm||over); $('myNorm').textContent=me?.norm?'📜 Tu norma: '+me.norm:'';
   const dealing=$('game').classList.contains('dealing');
   $('passBtn').textContent=mine&&v.mode==='ask'?'Pasar turno':'Preguntar';
   $('passBtn').disabled=!mine||dealing||v.mode==='guess'||(v.mode!=='ask'&&!v.canPass);
@@ -958,19 +997,23 @@ function renderGame(){
   const end=over||!v.turn;
   $('nextBtn').classList.toggle('hidden',!(over&&isHost)); $('restartBtn').classList.toggle('hidden',!(over&&isHost));
   $('lobbyBtn').classList.toggle('hidden',!(end&&isHost)); $('leaveBtn').classList.toggle('hidden',!end);
-  $('timer').style.visibility=end||!v.limit?'hidden':'visible';
+  paintBar();
 }
 
-function tick(){
-  if(view && view.phase==='play' && view.turn && view.limit){
-    const ms=Math.max(0,turnEnd-performance.now()), k=Math.min(1,ms/view.limit), t=$('timer');
-    $('bar').style.width=(k*100)+'%';
-    $('bar').style.background=`hsl(${Math.round(130*Math.max(0,k-.15)/.85)},80%,55%)`;
-    t.title=Math.ceil(ms/1000)+' s';
-    const hot=Math.min(8000,view.limit/6), warm=Math.min(20000,view.limit/3);
-    t.classList.toggle('low',ms<=warm && ms>hot); t.classList.toggle('critical',ms<=hot);
+function paintBar(){
+  const b=$('banner'), bar=$('bar'), v=view;
+  if(!v || v.phase!=='play' || !v.turn){ bar.style.width='0'; b.classList.remove('low','critical'); return; }
+  if(!v.limit){   // sin tiempo: la barra no baja
+    bar.style.width=v.turn===myId?'100%':'0'; bar.style.background='#8a6a12'; b.classList.remove('low','critical'); return;
   }
+  const ms=Math.max(0,turnEnd-performance.now()), k=Math.min(1,ms/v.limit);
+  bar.style.width=(k*100)+'%';
+  bar.style.background=`hsl(${Math.round(130*Math.max(0,k-.15)/.85)},70%,36%)`;
+  b.title=Math.ceil(ms/1000)+' s';
+  const hot=Math.min(8000,v.limit/6), warm=Math.min(20000,v.limit/3);
+  b.classList.toggle('low',ms<=warm && ms>hot); b.classList.toggle('critical',ms<=hot);
 }
+const tick=paintBar;
 setInterval(tick,100);
 function zoom(i,name){
   const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='zoom'; box.className='box zoom';
@@ -1021,7 +1064,17 @@ function showReaction(id,r){
   if(view?.phase==='play') renderGame();
   setTimeout(()=>{ if(reactions[id]===re){ delete reactions[id]; if(view?.phase==='play') renderGame(); } },4000);
 }
-document.querySelectorAll('.react').forEach(b=>b.onclick=()=>send({type:'react',r:b.dataset.r}));
+$('reactBtn').onclick=()=>$('reactMenu').classList.toggle('hidden');
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ $('reactMenu').classList.add('hidden'); send({type:'react',r:b.dataset.r}); });
+function showNorms(){
+  if(!view || !view.players.some(p=>p.norm)) return;
+  const box=openBox('zoom'), list=el('div','normList'), ok=el('button','','Cerrar'); ok.onclick=closeBox;
+  [...view.players].sort((a,b)=>(b.id===myId)-(a.id===myId)).filter(p=>p.norm).forEach(p=>{
+    const row=el('p',p.id===myId?'me':''); row.append(el('b','',p.id===myId?'Tu norma':p.name), el('br'), p.norm); list.append(row);
+  });
+  box.className='box'; box.append(el('h2','','📜 Normas'), list, ok);
+}
+$('banner').onclick=showNorms;
 function showPodium(){
   const box=openBox('podium'), list=[...view.players].sort((a,b)=>b.score-a.score);
   const rank=p=>1+list.filter(x=>x.score>p.score).length;   // los empates comparten puesto
@@ -1050,6 +1103,352 @@ $('lobbyBtn').onclick=()=>{ G.phase='lobby'; G.ev=null; G.podium=false; sync(); 
 $('copyCode').onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Código copiado'),()=>toast(code));
 window.addEventListener('beforeunload',e=>{ if(isHost){ e.preventDefault(); e.returnValue=''; } });
 loadDecks().then(loadRemote);
+</script>
+<script>
+/* =========================================================
+   fondo_orilla.js — [Nuevo] FONDO ANIMADO «ORILLA» (#BG ORILLA)
+
+   Una orilla vista desde arriba, en pixel art: arena anaranjada con sus ondas,
+   y el agua que viene y se va desde arriba (llega casi hasta la mitad de la
+   pantalla, deja la arena mojada al retirarse y se lleva la espuma).
+   Abajo, las piedras colocadas como en el dibujo del autor (una grande con tres
+   pequeñas pegadas, dos medianas, otra a la izquierda y piedrecitas sueltas) y,
+   abajo a la derecha, en diagonal, el libro de Personajes cerrado (su tapa de
+   cuero con las cuatro flores, de libro_personajes.js). El agua nunca llega a
+   las piedras ni al libro.
+
+   Se dibuja al momento con código, a 384×216 píxeles ampliados sin suavizar,
+   a 30 fotogramas por segundo (como las praderas).
+   - [Nuevo] Variantes para el guion: #BG ORILLA_SIN_LIBRO (solo las piedras) y #BG ORILLA_SIN_PIEDRAS (ni piedras
+     ni libro). El fondo del menú es siempre ORILLA (con el libro).
+   - En el guion: #BG ORILLA (también #ESCENA ORILLA, #BLANCOOFF ORILLA…). [Nuevo] Suenan solas las olas
+     (Sonidos/orilla_olas.mp3, volumen de efectos), al compás del agua; se van con el fondo.
+   - En el menú: fondo «Orilla» al completar «¿Es correcto buscar la verdad?»
+     (fondo_menu.js).
+   - En la vista previa del editor de guiones: crearPradera('ORILLA').
+   (integrado en index.html)
+   ========================================================= */
+(function(){
+  let PW = 384, PH = 216;   // se ajustan a la forma de la pantalla (ver medir)
+  function azarCon(semilla){ let s = semilla >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0; return (h & 1023) / 1023; };
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+  const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const suave = x => x * x * (3 - 2 * x);
+
+  /* ---------- paleta ---------- */
+  const ARENA = ['#df955c', '#e7a167', '#eeac73', '#f2b981'].map(rgb);
+  const ARENA_ONDA = rgb('#d4874f'), ARENA_ONDA_LUZ = rgb('#f6c48f');
+  const AGUA = ['#235487', '#2c659a', '#3878ad', '#4b90c0', '#62a9cf', '#7fc1d9', '#9fd3dc'].map(rgb);
+  const ESPUMA = rgb('#f3f7f4'), ESPUMA_2 = rgb('#d6ecee'), BRILLO = rgb('#c4e6ef');
+  const PIEDRA = { borde: '#26262d', luz: '#8e8e9a', med: '#70707c', osc: '#52525e', grieta: '#3e3e48' };
+  const SOMBRA = rgb('#c27f4a');
+
+  /* ---------- las piedras (como en el dibujo del autor: juntas, cada una con su fila de piedrecitas a la izquierda) ----------
+     Se colocan con las medidas del dibujo de referencia (316×221) y se pasan a la pantalla con REF(). */
+  let REF_X = 96, REF_Y = 104; const REF_K = .54;
+  const REF = (x, y) => [Math.round(REF_X + x * REF_K), Math.round(REF_Y + y * REF_K)];
+  // [x, y, ancho, alto, semilla] en el dibujo de referencia
+  let PIEDRAS, PIEDRECITAS, LIBRO, AGUA_MAX;
+  function medir(w, h){
+  const alto = h > w;
+  PW = alto ? 216 : Math.round(Math.max(300, 216 * w / h)); PH = Math.round(Math.max(150, PW * h / w));
+  REF_X = Math.round((PW - 170) / 2) - 10; REF_Y = PH - 112;
+  PIEDRAS = [
+    [228, 66, 150, 88, 1],   // la grande, arriba a la derecha
+    [84, 72, 62, 42, 5],     // mediana, arriba a la izquierda
+    [96, 164, 66, 44, 6],    // mediana, abajo a la izquierda
+    [234, 160, 70, 46, 7],   // mediana, abajo a la derecha
+  ].map(([x, y, w, h, s]) => [...REF(x, y), Math.round(w * REF_K), Math.round(h * REF_K), s]);
+  // las piedrecitas, en vertical a la izquierda de cada piedra (4, 3, 3 y 2)
+  PIEDRECITAS = [
+    [131, 42], [127, 60], [124, 86], [132, 103],   // las cuatro de la grande
+    [20, 58], [17, 75], [22, 92],                  // las tres de la mediana de arriba
+    [24, 148], [26, 165], [29, 183],               // las tres de la mediana de abajo a la izquierda
+    [178, 152], [175, 170],                        // las dos de la mediana de abajo a la derecha
+  ].map(([x, y]) => REF(x, y));
+  LIBRO = { x: PW - 40, y: alto ? PH - 145 : PH - 40, ancho: 42, alto: 56, giro: -.5 };   // centro, medidas y giro (radianes)
+  AGUA_MAX = PH * .47;                                                 // hasta dónde llega el agua (casi la mitad)
+  }
+  medir(innerWidth, innerHeight);
+
+  /* ---------- la arena (se pinta una vez, con las piedras, sus sombras y el libro) ---------- */
+  function pintarFondo(conPiedras = true, conLibro = true){
+    const c = document.createElement('canvas'); c.width = PW; c.height = PH;
+    const x = c.getContext('2d'), img = x.createImageData(PW, PH), D = img.data;
+    const R = azarCon(77);
+    // ruido suave para manchas de arena
+    const G = 16, red = []; for(let j = 0; j <= PH / G + 1; j++){ red.push([]); for(let i = 0; i <= PW / G + 1; i++) red[j].push(R()); }
+    const ruido = (px, py) => { const gx = px / G, gy = py / G, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = suave(gx - x0), fy = suave(gy - y0);
+      const a = red[y0][x0] + (red[y0][x0 + 1] - red[y0][x0]) * fx, b = red[y0 + 1][x0] + (red[y0 + 1][x0 + 1] - red[y0 + 1][x0]) * fx; return a + (b - a) * fy; };
+    for(let j = 0; j < PH; j++) for(let i = 0; i < PW; i++){
+      const v = ruido(i, j) * 2.2 + hash(i, j) * .9 - .2 + j / PH * .5, k = Math.max(0, Math.min(3, Math.floor(v + BAYER[(j & 3) * 4 + (i & 3)] - .3)));
+      const col = ARENA[k], o = (j * PW + i) * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
+    }
+    const pon = (i, j, col) => { i = Math.round(i); j = Math.round(j); if(i < 0 || j < 0 || i >= PW || j >= PH) return; const o = (j * PW + i) * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; };
+    // ondas en la arena alrededor de cada piedra (como en el dibujo): anillos rotos, oscuros con su filo claro
+    (conPiedras ? PIEDRAS : []).forEach(([cx, cy, w, h], n) => {
+      [1.35, 1.7].forEach((k, m) => {
+        const rx = w / 2 * k + 3, ry = h / 2 * k + 2, pasos = Math.ceil((rx + ry) * 3.4);
+        for(let s = 0; s < pasos; s++){
+          const a = s / pasos * Math.PI * 2; if(Math.sin(a * (3 + m) + n) > .55) continue;   // anillos rotos
+          const px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry * .95 + 2;
+          if(py < AGUA_MAX + 6) continue;
+          pon(px, py, ARENA_ONDA); pon(px, py + 1, ARENA_ONDA_LUZ);
+        }
+      });
+    });
+    // unas ondas sueltas, largas y suaves, a lo ancho
+    for(let n = 0; n < Math.round((PH - AGUA_MAX) / 26); n++){
+      const y0 = AGUA_MAX + 14 + n * 15 + R() * 6, fase = R() * 6, amp = 1.5 + R() * 1.5, x0 = R() * PW * .6, largo = 50 + R() * 90;
+      for(let i = x0; i < x0 + largo; i++){ const py = y0 + Math.sin(i * .07 + fase) * amp; if(hash(i | 0, n) < .2) continue; pon(i, py, ARENA_ONDA); pon(i, py + 1, ARENA_ONDA_LUZ); }
+    }
+    x.putImageData(img, 0, 0);
+    // sombras (abajo a la derecha) y piedras
+    if(conPiedras){ PIEDRAS.forEach(p => piedra(x, p, true)); PIEDRECITAS.forEach(([px, py]) => piedrecita(x, px, py, 3, true)); }
+    if(conLibro) libro(x, true);
+    if(conPiedras){ PIEDRAS.forEach(p => piedra(x, p, false)); PIEDRECITAS.forEach(([px, py]) => piedrecita(x, px, py, 3, false)); }
+    if(conLibro) libro(x, false);
+    return c;
+  }
+  // una piedra: contorno irregular, luz arriba a la izquierda, sombra abajo a la derecha y alguna grieta
+  function piedra(x, [cx, cy, w, h, sem], sombra){
+    const R = azarCon(sem * 97), arm = [R() * 6, R() * 6, R() * 6], rx = w / 2, ry = h / 2;
+    const radio = a => 1 + .07 * Math.sin(a * 3 + arm[0]) + .05 * Math.sin(a * 5 + arm[1]) + .03 * Math.sin(a * 7 + arm[2]);
+    const dentro = (i, j) => { const dx = (i + .5 - cx) / rx, dy = (j + .5 - cy) / ry, a = Math.atan2(dy, dx); return Math.hypot(dx, dy) <= radio(a) * (dy > 0 ? .98 : 1); };
+    const x0 = Math.floor(cx - rx * 1.2), x1 = Math.ceil(cx + rx * 1.2), y0 = Math.floor(cy - ry * 1.2), y1 = Math.ceil(cy + ry * 1.2);
+    if(sombra){ x.fillStyle = `rgb(${SOMBRA})`;
+      for(let j = y0; j <= y1 + 3; j++) for(let i = x0; i <= x1 + 3; i++) if(dentro(i - 3, j - 3)) x.fillRect(i, j, 1, 1);
+      return; }
+    for(let j = y0; j <= y1; j++) for(let i = x0; i <= x1; i++){
+      if(!dentro(i, j)) continue;
+      const borde = !dentro(i - 1, j) || !dentro(i + 1, j) || !dentro(i, j - 1) || !dentro(i, j + 1);
+      let col;
+      if(borde) col = PIEDRA.borde;
+      else { const dx = (i + .5 - cx) / rx, dy = (j + .5 - cy) / ry, luz = -dx * .55 - dy * .85 + (hash(i, j) - .5) * .25;
+        col = luz > .45 ? PIEDRA.luz : luz < -.35 ? PIEDRA.osc : PIEDRA.med; }
+      x.fillStyle = col; x.fillRect(i, j, 1, 1);
+    }
+    // grietas (planos de la roca)
+    x.fillStyle = PIEDRA.grieta;
+    const g = Math.max(1, Math.round(w / 30));
+    for(let k = 0; k < g + 1; k++){
+      let px = cx + (R() - .5) * rx, py = cy + (R() - .7) * ry * .8; const dx = R() < .5 ? 1 : -1, n = Math.round(rx * (.25 + R() * .3));
+      for(let s = 0; s < n; s++){ if(dentro(px, py) && dentro(px + 1, py) && dentro(px - 1, py)) x.fillRect(Math.round(px), Math.round(py), 1, 1); px += dx; py += R() < .45 ? 1 : 0; }
+    }
+  }
+  function piedrecita(x, cx, cy, r, sombra){   // piedrecita redondeada: contorno, luz arriba a la izquierda y algo de sombra abajo
+    const rx = r + .6, ry = r * .8 + .4;
+    for(let j = -r - 1; j <= r + 1; j++) for(let i = -r - 1; i <= r + 1; i++){
+      const d = Math.hypot((i + .5) / rx, (j + .5) / ry); if(d > 1) continue;
+      if(sombra){ x.fillStyle = `rgb(${SOMBRA})`; x.fillRect(cx + i + 1, cy + j + 2, 1, 1); continue; }
+      const dentro = (a, b) => Math.hypot((a + .5) / rx, (b + .5) / ry) <= 1;
+      const borde = !dentro(i - 1, j) || !dentro(i + 1, j) || !dentro(i, j - 1) || !dentro(i, j + 1);
+      x.fillStyle = borde ? PIEDRA.borde : (i + j < -1 ? PIEDRA.luz : i + j > 1 ? PIEDRA.osc : PIEDRA.med); x.fillRect(cx + i, cy + j, 1, 1);
+    }
+  }
+  // el libro de Personajes, cerrado y girado, con el canto de las hojas a la vista y su sombra
+  function libro(x, sombra){
+    let tapa = null;
+    if(!sombra){ try { tapa = typeof crearPortadaLibro === 'function' ? crearPortadaLibro() : crearPortadaCopia(); } catch(e){} }
+    const L = LIBRO, co = Math.cos(L.giro), si = Math.sin(L.giro), GROSOR = 3;
+    const src = tapa ? tapa.getContext('2d').getImageData(0, 0, tapa.width, tapa.height).data : null;
+    const R = Math.ceil(Math.hypot(L.ancho, L.alto) / 2) + 6;
+    for(let j = -R; j <= R; j++) for(let i = -R; i <= R; i++){
+      // coordenadas dentro del libro (u a lo ancho, v a lo alto), «des-girando» cada píxel: así sigue nítido
+      const u = (i + .5) * co + (j + .5) * si, v = -(i + .5) * si + (j + .5) * co;
+      const enTapa = Math.abs(u) <= L.ancho / 2 && Math.abs(v) <= L.alto / 2;
+      // las hojas asoman un poco por debajo y a la derecha (el libro tiene grosor)
+      const uh = u - 1.5, vh = v - GROSOR, enHojas = Math.abs(uh) <= L.ancho / 2 - .5 && Math.abs(vh) <= L.alto / 2 - .5;
+      const px = Math.round(L.x + i), py = Math.round(L.y + j);
+      if(sombra){ const us = u - 3, vs = v - GROSOR - 3; if(Math.abs(us) <= L.ancho / 2 && Math.abs(vs) <= L.alto / 2){ x.fillStyle = `rgb(${SOMBRA})`; x.fillRect(px, py, 1, 1); } continue; }
+      if(enTapa && src){
+        const sx = Math.min(tapa.width - 1, Math.max(0, Math.floor((u / L.ancho + .5) * tapa.width))), sy = Math.min(tapa.height - 1, Math.max(0, Math.floor((v / L.alto + .5) * tapa.height)));
+        const o = (sy * tapa.width + sx) * 4; x.fillStyle = `rgb(${src[o]},${src[o + 1]},${src[o + 2]})`; x.fillRect(px, py, 1, 1);
+      } else if(enTapa){ x.fillStyle = '#56341f'; x.fillRect(px, py, 1, 1); }
+      else if(enHojas){ const borde = Math.abs(uh) > L.ancho / 2 - 1.5 || Math.abs(vh) > L.alto / 2 - 1.5;
+        x.fillStyle = borde ? '#2a170c' : (Math.round(vh) % 2 ? '#c9b383' : '#efe3c4'); x.fillRect(px, py, 1, 1); }
+    }
+  }
+
+  /* ---------- la tapa del libro ---------- */
+  function crearPortadaCopia(){   // copia de crearPortada de libro_personajes.js (para el editor, que no carga ese archivo)
+    const W = 96, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), px = (i, j, col) => { x.fillStyle = col; x.fillRect(i, j, 1, 1); };
+    let s = 7; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const CUERO = ['#4a2c1c', '#56341f', '#5e3a23', '#673f26'];
+    for(let j = 0; j < H; j++) for(let i = 0; i < W; i++) px(i, j, CUERO[Math.min(3, Math.floor(azar() * 3.2 + (Math.sin(i * .35 + j * .21) + 1) * .4))]);
+    for(let j = 0; j < H; j++) for(let i = 0; i < 7; i++) px(i, j, i < 2 ? '#24140c' : i === 6 ? '#7a4c2e' : (j % 6 === 0 ? '#3a2214' : '#331d11'));
+    x.fillStyle = '#24140c'; x.fillRect(0, 0, W, 2); x.fillRect(0, H - 2, W, 2); x.fillRect(W - 2, 0, 2, H);
+    const marco = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, 1); x.fillRect(a, b + h - 1, w, 1); x.fillRect(a, b, 1, h); x.fillRect(a + w - 1, b, 1, h); };
+    marco(11, 6, W - 17, H - 12, '#2e1a0f'); marco(12, 7, W - 19, H - 14, '#8a5a36'); marco(15, 10, W - 25, H - 20, '#3a2214'); marco(16, 11, W - 27, H - 22, '#7a4c2e');
+    const ORO = ['#b88a4a', '#d8b06a', '#7a5a2a'];
+    [[18, 13, 1, 1], [W - 12, 13, -1, 1], [18, H - 14, 1, -1], [W - 12, H - 14, -1, -1]].forEach(([a, b, sx, sy]) =>
+      [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2], [3, 1], [1, 3], [2, 2]].forEach(([u, v], n) => px(a + u * sx, b + v * sy, ORO[n % 3])));
+    [{ cx: 36, cy: 44, p: ['#ff8a7a', '#d23a3a', '#8a1a1a'] }, { cx: 66, cy: 44, p: ['#9cc3f2', '#4a7ad8', '#24448a'] },
+     { cx: 36, cy: 84, p: ['#a8e08a', '#4aa84a', '#24602a'] }, { cx: 66, cy: 84, p: ['#c2505a', '#7a1a24', '#420a12'] }].forEach(f => {
+      for(let j = -13; j <= 13; j++) for(let i = -13; i <= 13; i++){ const d = Math.hypot(i, j);
+        if(d <= 12.6 && d > 11.4) px(f.cx + i, f.cy + j, (i + j) < 0 ? '#9a6a40' : '#2e1a0f'); else if(d <= 11.4) px(f.cx + i, f.cy + j, d > 10.4 ? '#3a2214' : '#4a2c1c'); }
+      for(let j = 3; j <= 10; j++) px(f.cx, f.cy + j, '#2f5a2a');
+      [[1, 6], [2, 5], [3, 5], [-1, 8], [-2, 7], [-3, 7]].forEach(([u, v]) => px(f.cx + u, f.cy + v, '#4a8a3c'));
+      [[0, -4.2], [4, -1.3], [2.5, 3.4], [-2.5, 3.4], [-4, -1.3]].forEach(([a, b]) => {
+        for(let j = -4; j <= 4; j++) for(let i = -4; i <= 4; i++){ const dx = i - a + .5, dy = j - b + .5;
+          if(Math.hypot(dx, dy) <= 3.1){ const luz = -dx * .5 - dy * .7; px(f.cx + i, f.cy + j, luz > 1 ? f.p[0] : luz < -1.2 ? f.p[2] : f.p[1]); } }
+      });
+      px(f.cx, f.cy, '#ffd76a'); px(f.cx - 1, f.cy, '#ffd76a'); px(f.cx, f.cy - 1, '#fff1b0'); px(f.cx - 1, f.cy - 1, '#ffd76a'); px(f.cx, f.cy + 1, '#b8862a'); px(f.cx - 1, f.cy + 1, '#b8862a');
+    });
+    x.fillStyle = '#2e1a0f'; x.fillRect(30, 108, 42, 7); x.fillStyle = '#b88a4a'; x.fillRect(31, 109, 40, 5); x.fillStyle = '#d8b06a'; x.fillRect(31, 109, 40, 1);
+    [44, 51, 58].forEach(a => { x.fillStyle = '#5a3a1a'; x.fillRect(a, 110, 2, 2); });
+    x.globalAlpha = .08; x.fillStyle = '#fff'; x.fillRect(8, 3, W - 12, 18); x.globalAlpha = 1;
+    return c;
+  }
+
+  /* ---------- el agua (cada fotograma) ---------- */
+  /* [Nuevo] las variantes (solo para el guion; el menú usa siempre ORILLA, con el libro):
+     ORILLA = piedras y libro · ORILLA_SIN_LIBRO = solo las piedras · ORILLA_SIN_PIEDRAS = ni piedras ni libro */
+  const VARIANTES = { ORILLA: [true, true], ORILLA_SIN_LIBRO: [true, false], ORILLA_SIN_PIEDRAS: [false, false] };
+  function crearOrilla(nombre){
+    let [conPiedras, conLibro] = VARIANTES[nombre] || VARIANTES.ORILLA;
+    const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+    const ctx = cv.getContext('2d');
+    let fondo = null, img = null, ultimo = -1;
+    /* [Nuevo] el sonido de las olas (Sonidos/orilla_olas.mp3, sintetizado por Claude: 4 olas de 8,5 s en bucle).
+       Mientras suena, el agua se mueve con el reloj del sonido: cada ola se ve llegar justo cuando se oye. */
+    let audio = null, volMeta = 0, fundido = null;
+    function sonido(si, vol){
+      volMeta = si ? Math.max(0, Math.min(1, vol)) : 0;
+      if(!si){ if(audio) audio.pause(); return; }   // en iPhone el volumen no se puede bajar: se pausa
+      if(si && !audio){ audio = new Audio('orilla_olas.mp3'); audio.loop = true; audio.volume = 0; }
+      if(!audio) return;
+      if(si && audio.paused) audio.play().catch(() => {});
+      if(!fundido) fundido = setInterval(() => {
+        const v = audio.volume + Math.sign(volMeta - audio.volume) * Math.min(Math.abs(volMeta - audio.volume), .03);
+        audio.volume = Math.max(0, Math.min(1, v));
+        if(volMeta === 0 && audio.volume <= .001){ audio.pause(); clearInterval(fundido); fundido = null; }
+        else if(Math.abs(audio.volume - volMeta) < .001 && volMeta > 0){ clearInterval(fundido); fundido = null; }
+      }, 50);
+    }
+    const PERIODO = 8.5;   // segundos por ola
+    // dónde está el borde del agua en cada columna (en píxeles desde arriba)
+    function borde(i, t){
+      const n = Math.floor(t / PERIODO), p = (t / PERIODO) - n, Rn = azarCon(n * 7919 + 3);
+      const alto = AGUA_MAX * (.82 + Rn() * .18), bajo = PH * .17 + Rn() * 6;
+      let k;
+      if(p < .36) k = 1 - Math.pow(1 - p / .36, 2.2);          // llega deprisa
+      else if(p < .46) k = 1;                                   // un momento arriba
+      else k = 1 - suave((p - .46) / .54);                      // se retira despacio
+      const ondula = 3.2 * Math.sin(i * .034 + t * .7 + n) + 1.8 * Math.sin(i * .09 - t * 1.1) + 1.1 * Math.sin(i * .21 + t * 2.3);
+      return { y: bajo + (alto - bajo) * k + ondula * (.6 + .4 * k), sube: p < .46 };
+    }
+    return {
+      canvas: cv, sonido,
+      variante(n){ const v = VARIANTES[n] || VARIANTES.ORILLA; if(v[0] !== conPiedras || v[1] !== conLibro){ [conPiedras, conLibro] = v; fondo = null; ultimo = -1; } },   // [Nuevo] cambia piedras/libro sin cortar el agua ni el sonido
+      ajustar(w, h){   // al girar el móvil o cambiar el tamaño de la ventana
+        medir(w, h); if(cv.width === PW && cv.height === PH) return;
+        cv.width = PW; cv.height = PH; fondo = null; ultimo = -1;
+      },
+      vibrar(){},   // como la pradera de día: no vibra con #ONDA
+      dibujar(tms){
+        if(ultimo >= 0 && tms - ultimo < 32) return; ultimo = tms;
+        if(!fondo){ fondo = pintarFondo(conPiedras, conLibro); img = ctx.createImageData(PW, PH); }
+        const t = (audio && !audio.paused && audio.readyState >= 2) ? audio.currentTime : tms / 1000;   // con sonido, al compás de las olas
+        ctx.drawImage(fondo, 0, 0);
+        const alto = Math.ceil(AGUA_MAX + 12);
+        const base = ctx.getImageData(0, 0, PW, alto), B = base.data;
+        // la arena mojada: hasta donde llegó la última ola (en su punto más alto), y se va secando hasta la siguiente
+        const n = Math.floor(t / PERIODO), p = t / PERIODO - n, ola = p < .41 ? n - 1 : n, tPico = (ola + .41) * PERIODO;
+        const humedad = Math.max(0, 1 - (t - tPico) / (PERIODO * .85));
+        for(let i = 0; i < PW; i++){
+          const { y: e, sube } = borde(i, t), ye = Math.round(e), mojado = humedad > 0 ? borde(i, tPico).y : -1;
+          for(let j = 0; j < alto; j++){
+            const o = (j * PW + i) * 4, by = BAYER[(j & 3) * 4 + (i & 3)];
+            if(j < ye - 2){
+              // agua: más honda (oscura) arriba, más clara cerca de la orilla
+              const prof = Math.max(0, Math.min(1, 1 - (ye - j) / (ye + 1))), k = Math.min(AGUA.length - 1, Math.floor(prof * (AGUA.length - 1) + by * .9));
+              let col = AGUA[k];
+              // brillos que se mueven con el agua
+              const brillo = Math.sin(i * .11 + j * .9 - t * 2.4) + Math.sin(i * .05 - j * .4 + t * 1.3);
+              if(brillo > 1.55 && hash(i, j + Math.floor(t * 4)) < .5) col = BRILLO;
+              // cerca de la orilla, el agua deja ver la arena (tramado)
+              if(ye - j < 7 && by < (7 - (ye - j)) / 9) col = [(col[0] + B[o]) >> 1, (col[1] + B[o + 1]) >> 1, (col[2] + B[o + 2]) >> 1];
+              B[o] = col[0]; B[o + 1] = col[1]; B[o + 2] = col[2];
+            } else if(j <= ye){
+              // la espuma del borde (más gruesa al llegar; al irse, a trozos)
+              const h = hash(i + Math.floor(t * 6), j);
+              if(sube || h < .65){ const col = (h < .3 || j === ye) ? ESPUMA : ESPUMA_2; B[o] = col[0]; B[o + 1] = col[1]; B[o + 2] = col[2]; }
+            } else if(j <= mojado && humedad > 0){
+              // arena mojada: más oscura, con algún punto de espuma que se queda
+              const f = .8 + .2 * (1 - humedad);
+              if(by < humedad * 1.2){ B[o] = B[o] * f; B[o + 1] = B[o + 1] * f; B[o + 2] = B[o + 2] * (f - .02); }
+              if(Math.abs(j - mojado) < 1 && humedad > .5 && hash(i, j) < .35){ B[o] = ESPUMA_2[0]; B[o + 1] = ESPUMA_2[1]; B[o + 2] = ESPUMA_2[2]; }
+            }
+          }
+        }
+        ctx.putImageData(base, 0, 0);
+      }
+    };
+  }
+  window.crearOrilla = crearOrilla;
+  // crearPradera('ORILLA') también la da (así la usan el menú y la vista previa del editor sin tocar más)
+  if(typeof window.crearPradera === 'function'){
+    const anterior = window.crearPradera;
+    window.crearPradera = nombre => VARIANTES[nombre] ? crearOrilla(nombre) : anterior(nombre);
+  }
+
+  /* ---------- en el juego: capa encima del fondo cuando el fondo es «ORILLA» (como fondo_pradera.js) ---------- */
+  if(typeof mjImageCandidates === 'function'){
+    const original = mjImageCandidates;
+    mjImageCandidates = function(ruta){ return /^Fondos\/ORILLA(_SIN_LIBRO|_SIN_PIEDRAS)?\.jpg$/.test(ruta) ? [typeof fondoNegroURL === 'function' ? fondoNegroURL() : ''] : original.apply(this, arguments); };   // debajo, negro
+  }
+  const bg = document.getElementById('novel-bg');
+  if(!bg || typeof state === 'undefined') return;
+  const st = document.createElement('style');
+  st.textContent = `.fondo-vivo-orilla{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; image-rendering:pixelated; opacity:0; }
+  #screen-novel.fx-desenfoque .fondo-vivo-orilla{ filter: blur(5px); transform: scale(1.04); }`;
+  document.head.appendChild(st);
+  let capa = null, orilla = null, cual = null, opac = 0, raf = null, ultimoT = 0;
+  function cuadro(t){
+    raf = null;
+    const dt = ultimoT ? t - ultimoT : 16; ultimoT = t;
+    const quiere = !!(state && VARIANTES[state.bg]);
+    // si se pasa de una orilla a otra (p. ej. de ORILLA a ORILLA_SIN_LIBRO), se cambia el dibujo sin apagar el agua
+    if(quiere && orilla && cual !== state.bg){ orilla.variante(state.bg); cual = state.bg; }
+    const ms = quiere ? (typeof FONDO_ENTRA_MS !== 'undefined' ? FONDO_ENTRA_MS : 2400) : 900;
+    opac = Math.max(0, Math.min(1, opac + (quiere ? 1 : -1) * dt / ms));
+    if(opac <= 0 && !quiere){ if(capa) capa.style.opacity = 0; if(orilla) orilla.sonido(false); ultimoT = 0; return; }
+    if(!capa){ cual = (state && VARIANTES[state.bg]) ? state.bg : 'ORILLA'; orilla = crearOrilla(cual); capa = orilla.canvas; capa.className = 'fondo-vivo-orilla'; }
+    if(!capa.isConnected || capa.parentNode !== bg.parentNode) bg.after(capa);   // justo encima del fondo (y por debajo de los personajes)
+    capa.style.opacity = opac;
+    const activa = document.getElementById('screen-novel').classList.contains('active');
+    if(activa) orilla.dibujar(t);
+    // las olas suenan solas con el fondo (con el volumen de efectos), y se apagan con él
+    const vol = (typeof settings !== 'undefined' && settings.volSfx != null) ? settings.volSfx : .3;
+    orilla.sonido(quiere && activa && !document.hidden, vol * .9 * opac);
+    raf = requestAnimationFrame(cuadro);
+  }
+  setInterval(() => { if(!raf && state && (VARIANTES[state.bg] || opac > 0)) raf = requestAnimationFrame(cuadro); }, 150);
+})();
+</script>
+<script>
+/* Fondo animado del menú */
+(function(){
+  const orilla=window.crearOrilla('ORILLA'), cv=orilla.canvas; cv.className='fondo-orilla'; document.body.prepend(cv);
+  // En el móvil la barra del navegador aparece y desaparece: solo se redibuja si cambia de verdad
+  let w=0, h=0;
+  function fit(){
+    if(innerWidth===w && Math.abs(innerHeight-h)<140) return;
+    w=innerWidth; h=Math.max(innerHeight,cv.clientHeight); orilla.ajustar(w,h);
+  }
+  addEventListener('resize',fit); fit();
+  function frame(t){
+    const menu=document.getElementById('game').classList.contains('hidden');
+    cv.style.display=menu?'':'none';
+    if(menu && !document.hidden) orilla.dibujar(t);
+    orilla.sonido(menu && !document.hidden && vol.waves>0, vol.waves/100);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
