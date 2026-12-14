@@ -146,6 +146,10 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
 .step{flex:1;min-width:0;text-align:center;font-weight:800;overflow-wrap:anywhere;animation:rise .7s cubic-bezier(.2,1.4,.4,1) backwards}
 .step div{background:var(--accent);color:#222;border-radius:10px 10px 0 0;font-size:2rem;display:grid;place-items:center}
 @keyframes rise{from{opacity:0;transform:translateY(60px)}}
+.heart{width:30px;height:28px;image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:middle;margin:0 4px;animation:bota 1s steps(1) infinite}
+@keyframes bota{50%{transform:translateY(-2px)}}
+#plus .heart{width:75px;height:70px;margin-left:10px;vertical-align:baseline}
+#wallet{font-weight:800;text-align:center;margin-top:10px}
 </style>
 </head>
 <body>
@@ -155,6 +159,7 @@ textarea{font:inherit;color:inherit;background:#111423;border:1px solid var(--li
   <div class="panel">
     <h2>Tu nombre</h2>
     <input id="name" maxlength="14" placeholder="Escribe tu nombre">
+    <div id="wallet"></div>
   </div>
   <div class="panel">
     <h2>Unirte a una partida</h2>
@@ -318,6 +323,47 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b && !b.classList.contains('card') && (b.closest('#home,#edit,#lobby,#actions,#gear,#options,#modal'))) play('click');
 },true);
+
+/* ---------- Perfil y corazones de Reki (se guardan en este navegador) ---------- */
+/* Corazón pixel art de Reki (13×12). H = blanco, K = ojos/boca, P = coloretes, '.' = vacío */
+const CORAZON_REKI = [
+  '.HHH.....HHH.',
+  'HHHHH...HHHHH',
+  'HHHHHH.HHHHHH',
+  'HHHKHHHHHKHHH',
+  'HHHKHHHHHKHHH',
+  'HPHHHHHHHHHPH',
+  '.HHHKHKHKHHH.',
+  '..HHHKHKHHH..',
+  '..HHHHHHHHH..',
+  '..H.HHHHH.H..',
+  '....H.H.H....',
+  '....H...H....'
+];
+function crearCorazonRekiPixel(){
+  const P={H:'#f7f7f7',K:'#141214',P:'#e8a4a4'}, B='#3a2a3e';
+  const c=document.createElement('canvas'); c.width=15; c.height=14;
+  const x=c.getContext('2d');
+  CORAZON_REKI.forEach((f,j)=>[...f].forEach((ch,i)=>{
+    if(ch!=='.'){ x.fillStyle=B; [[0,1],[2,1],[1,0],[1,2]].forEach(([a,b])=>x.fillRect(i+a,j+b,1,1)); }
+  }));
+  CORAZON_REKI.forEach((f,j)=>[...f].forEach((ch,i)=>{ if(P[ch]){ x.fillStyle=P[ch]; x.fillRect(i+1,j+1,1,1); } }));
+  return c;
+}
+const HEART=crearCorazonRekiPixel().toDataURL();
+function heart(){ const i=el('img','heart'); i.src=HEART; i.alt='corazones de Reki'; i.draggable=false; return i; }
+const profile={name:'', hearts:0, paid:[]};
+try{ Object.assign(profile,JSON.parse(localStorage.getItem('qeqProfile'))); }catch(e){}
+function saveProfile(){ try{ localStorage.setItem('qeqProfile',JSON.stringify(profile)); }catch(e){} }
+function showWallet(){ $('wallet').replaceChildren('Tus ahorros: ', heart(), `${profile.hearts} corazones de Reki`); }
+$('name').value=profile.name; $('name').onchange=()=>{ profile.name=$('name').value.trim(); saveProfile(); };
+showWallet();
+/* Cada acierto se cobra una sola vez, aunque se recargue la página */
+function award(ev){
+  if(!ev.win || ev.id!==myId || !ev.uid || profile.paid.includes(ev.uid)) return;
+  profile.hearts+=ev.pts; profile.paid=profile.paid.concat(ev.uid).slice(-60); saveProfile(); showWallet();
+}
+const cleanHearts = n => Math.max(0,Math.min(999999,Math.floor(+n)||0));
 
 /* ---------- Barajas (guardadas en este navegador) ---------- */
 let memory = [];
@@ -549,7 +595,7 @@ $('hostBtn').onclick=()=>{
   peer=new Peer(PREFIX+code);
   peer.on('open',()=>{
     isHost=true; myId=getToken(); $('lobbyDeck').value=$('deckSelect').value;
-    G={players:[{id:myId,name,score:0,on:true}], phase:'lobby', turn:null, round:0, ev:null, evN:0, deck:null, conns:{}, opts:{time:+$('optTime').value, norms:$('optNorms').checked}};
+    G={players:[{id:myId,name,score:0,on:true,hearts:profile.hearts}], phase:'lobby', turn:null, round:0, ev:null, evN:0, deck:null, conns:{}, opts:{time:+$('optTime').value, norms:$('optNorms').checked}};
     sync(); setTag();
   });
   peer.on('connection',accept);
@@ -565,7 +611,7 @@ function accept(conn){
       let p=G.players.find(p=>p.id===id);
       if(id===myId || (!p && G.players.filter(p=>p.on).length>=MAX_PLAYERS)){ conn.send({type:'full'}); return; }
       if(!p){ p={id,score:0}; G.players.push(p); }
-      pid=id; p.name=String(m.name).slice(0,14); p.on=true; G.conns[id]=conn;
+      pid=id; p.name=String(m.name).slice(0,14); p.hearts=cleanHearts(m.hearts); p.on=true; G.conns[id]=conn;
       if(G.deck) sendDeck(conn);
       if(G.phase==='play' && !G.turn) advance(null);
       sync();
@@ -677,8 +723,8 @@ function action(pid,m){
 }
 function finish(p,win,late){
   const pts=win?(G.winners++?1:2):0;   // el primero que acierta se lleva 2
-  p.done=win?'won':'lost'; p.score+=pts;
-  G.ev={n:++G.evN, name:p.name, id:p.id, card:p.secret, win, late, pts};
+  p.done=win?'won':'lost'; p.score+=pts; p.hearts=(p.hearts||0)+pts;
+  G.ev={uid:uid(), n:++G.evN, name:p.name, id:p.id, card:p.secret, win, late, pts};
   advance(p.id);
 }
 
@@ -695,7 +741,7 @@ function viewFor(id){
   return {
     tag:G.phase==='lobby'?G.tag:null, phase:G.phase, turn:G.turn, turnN:G.turnN||0, mode:G.mode||null, deal:Math.max(0,(G.dealUntil||0)-Date.now()), left:G.turnMs?Math.max(0,(G.deadline||0)-Date.now()):0, limit:G.turnMs||0, podium:!!G.podium, norms:!!G.opts.norms, round:G.round, ev:G.ev, deckId:G.deck&&G.deck.id,
     canPass:G.phase==='play' && pending().length>1,
-    players:G.players.map(p=>({id:p.id,name:p.name,score:p.score,on:p.on,done:p.done||null,
+    players:G.players.map(p=>({id:p.id,name:p.name,score:p.score,hearts:p.hearts||0,on:p.on,done:p.done||null,
       inRound:p.secret!=null, down:p.down||[], norm:p.norm||null,
       secret:(p.id!==id || p.done || G.phase==='over') ? p.secret ?? null : null}))
   };
@@ -726,7 +772,7 @@ function connect(name){
   peer.on('error',e=>{ if(!opened) fail(e.type==='peer-unavailable'?'No existe ninguna sala con ese código':'Error de conexión ('+e.type+')'); });
   peer.on('open',()=>{
     hostConn=peer.connect(PREFIX+code,{reliable:true});
-    hostConn.on('open',()=>{ opened=true; clearTimeout(timer); hostConn.send({type:'join',name,token:myId}); });
+    hostConn.on('open',()=>{ opened=true; clearTimeout(timer); hostConn.send({type:'join',name,token:myId,hearts:profile.hearts}); });
     hostConn.on('data',m=>{
       if(m.type==='full'){ fail('La sala está llena'); peer.destroy(); }
       else if(m.type==='deckStart') incoming={id:m.id, n:m.n, emblem:m.emblem, name:String(m.name||''), got:0, cards:[]};
@@ -770,7 +816,10 @@ function apply(v){
     $('lobbyTag').innerHTML='';
     if(v.tag && !isHost) $('lobbyTag').append(cover({name:v.tag.name, emblem:0, cards:[{img:v.tag.img}]}));
     $('lobbyList').innerHTML='';
-    v.players.filter(p=>p.on).forEach((p,i)=>$('lobbyList').append(el('p','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''} · ${p.score} ${p.score===1?'pt':'pts'}`)));
+    v.players.filter(p=>p.on).forEach((p,i)=>{
+      const row=el('p','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''} · ${p.score} ${p.score===1?'pt':'pts'} en esta sesión ·`);
+      row.append(heart(), String(p.hearts)); $('lobbyList').append(row);
+    });
     return;
   }
   if(!deck || deck.id!==v.deckId){ show('lobby'); $('roomCode').textContent=code; $('waiting').textContent='Recibiendo la baraja…'; return; }
@@ -789,6 +838,7 @@ function apply(v){
   }
   show('game'); renderGame(); fit();
   if(newRound && v.phase==='play' && v.deal>800){ deal(); renderGame(); }
+  if(v.ev) award(v.ev);
   if(v.ev && v.ev.n>lastEvent){ lastEvent=v.ev.n; reveal(v.ev); }
   if(v.podium && !podiumShown){ podiumShown=true; showPodium(); }
   if(!v.podium) podiumShown=false;
@@ -944,7 +994,7 @@ function reveal(ev){
   const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='reveal'; box.className='box';
   const who=ev.id===myId?'Tu ficha era…':`La ficha de ${ev.name} era…`;
   const big=el('div','big'), inner=el('div','inner spin'); inner.append(face(ev.card), el('div','face back','?')); big.append(inner);
-  const plus=el('div',ev.win?'':'bad',ev.win?`+${ev.pts}`:'✖'); plus.id='plus';
+  const plus=el('div',ev.win?'':'bad',ev.win?`+${ev.pts}`:'✖'); plus.id='plus'; if(ev.win) plus.append(heart());
   const msg=el('p','',' '), ok=el('button','','Continuar');
   ok.onclick=()=>$('modal').classList.add('hidden');
   box.append(el('h2','',who), big, plus, msg);
@@ -984,7 +1034,7 @@ function showPodium(){
     step.append(el('p','',p.name), el('p','soft',pts(p)), block); wrap.append(step);
   });
   const ok=el('button','primary','Cerrar'); ok.onclick=closeBox;
-  box.append(el('h2','','🏆 Podio'), wrap);
+  box.append(el('h2','','🏆 Podio de la sesión'), wrap);
   list.slice(3).forEach(p=>box.append(el('p','',`${rank(p)}. ${p.name} · ${pts(p)}`)));
   box.append(ok); play('win');
 }
