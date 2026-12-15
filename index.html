@@ -167,18 +167,217 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 @keyframes bota{50%{transform:translateY(-2px)}}
 #plus .heart{width:75px;height:70px;margin-left:10px;vertical-align:baseline}
 #wallet{font-weight:800;text-align:center;margin-top:10px}
+/* ---- Botón azul «Barajas» ---- */
+#openBook{display:block;width:100%;margin:6px 0 14px;padding:.9em;font-size:1.15rem;background:#3b82f6;border:3px solid #1e3a8a;color:#fff;text-shadow:0 1px 0 #1e3a8a}
+#openBook:hover{background:#5392f8}
+/* ---- El libro ---- */
+#libro{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:rgba(8,6,12,.72);padding:10px}
+#libro.hidden{display:none!important}
+.lb-libro{position:relative;width:min(1060px,100%);height:min(700px,calc(100dvh - 20px));display:flex;flex-direction:column;--tinta:#3a2818;--perg:#f0e2c2;--perg2:#e6d3a6;--oro:#c9a24b;--cuero:#4a2c18}
+.lb-barra{display:flex;align-items:flex-end;gap:6px;padding:0 14px;height:38px;flex:none}
+.lb-tab{background:var(--cuero);color:#e8cf91;border:2px solid #2a170b;border-bottom:0;border-radius:10px 10px 0 0;padding:.35em 1.1em;font-weight:700;cursor:pointer;margin-bottom:-2px;opacity:.82}
+.lb-tab.on{opacity:1;background:var(--perg);color:var(--tinta);border-color:#9b7b44;position:relative;z-index:2}
+.lb-cerrar{margin-left:auto;margin-bottom:4px;padding:.15em .7em;background:var(--cuero);color:#e8cf91;border:2px solid #2a170b;border-radius:8px}
+.lb-cuerpo{position:relative;flex:1;min-height:0;border:6px solid var(--cuero);border-radius:6px 10px 10px 10px;background:var(--cuero);box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 0 0 2px var(--oro)}
+.lb-paginas{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(90deg,var(--perg2),var(--perg) 6%,var(--perg) 47%,#cdb77d 50%,var(--perg) 53%,var(--perg) 94%,var(--perg2));border-radius:3px;color:var(--tinta);opacity:0}
+.lb-abierto .lb-paginas{opacity:1;transition:opacity .5s .35s}
+.lb-sinanim .lb-paginas{transition:none}
+.lb-pag{padding:18px 22px 16px;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+.lb-pag h2{color:var(--tinta);font-size:1.25rem;font-family:Georgia,'Times New Roman',serif;border-bottom:2px solid var(--oro);padding-bottom:4px;margin:0}
+.lb-pag h3{color:#8a5a1f;font-family:Georgia,serif;margin:8px 0 2px}
+.lb-pag .soft{color:#6b5436}
+.lb-libro button:not(.lb-tab):not(.lb-cerrar){background:#e8d6aa;color:var(--tinta);border:2px solid #9b7b44;border-radius:8px}
+.lb-libro button.primary{background:#3b82f6;border-color:#1e3a8a;color:#fff}
+.lb-libro button.peligro{background:#f1c9c0;border-color:#a8443a;color:#7a1f16}
+.lb-libro button:disabled{opacity:.4}
+.lb-fila{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 8px;font-weight:600}
+.lb-fila.sel{background:#d9bf80!important;border-color:#6b4a1c!important;box-shadow:0 0 0 2px var(--oro)}
+.lb-mini{flex:none;width:46px;height:46px;border-radius:6px;overflow:hidden;background:#cdb77d;display:grid;place-items:center;font-size:1.4rem}
+.lb-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.lb-fila small{display:block;font-weight:400;color:#6b5436}
+.lb-acciones{display:flex;gap:8px;flex-wrap:wrap}
+.lb-pie{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:8px}
+.lb-cab{display:flex;gap:14px;align-items:center}
+.lb-cab .lb-mini{width:84px;height:84px;font-size:2.4rem}
+.lb-cab b{font-size:1.25rem;font-family:Georgia,serif}
+.lb-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.lb-ficha{text-align:center;font-size:.72rem;line-height:1.15;overflow-wrap:anywhere}
+.lb-ficha img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;border:1px solid #9b7b44;background:#cdb77d}
+.lb-normas{background:#e6d3a6;border-radius:8px;padding:8px 12px;font-size:.85rem;white-space:pre-line;max-height:110px;overflow-y:auto}
+.lb-grandes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lb-num{background:#e6d3a6;border:1px solid #b99a5e;border-radius:10px;padding:10px;text-align:center}
+.lb-num b{display:block;font-size:1.9rem;font-family:Georgia,serif;line-height:1.1}
+.lb-num span{font-size:.8rem;color:#6b5436}
+.lb-barra2{height:16px;border-radius:8px;overflow:hidden;display:flex;background:#cdb77d;border:1px solid #9b7b44}
+.lb-barra2 i{display:block;height:100%}
+.lb-tabla{width:100%;border-collapse:collapse;font-size:.9rem}
+.lb-tabla th{text-align:left;color:#8a5a1f;font-family:Georgia,serif;border-bottom:2px solid var(--oro);padding:3px 4px}
+.lb-tabla td{padding:5px 4px;border-bottom:1px solid #d3bd8a}
+.lb-tabla td+td,.lb-tabla th+th{text-align:center}
+.lb-tapa{position:absolute;inset:0;border-radius:3px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#e8cf91;
+  background:radial-gradient(ellipse at 30% 20%,#6a4026,#3b2314 70%);box-shadow:inset 0 0 0 4px #2a170b,inset 0 0 0 7px var(--oro);transform-origin:left center;transition:transform .9s cubic-bezier(.5,.1,.3,1),opacity .4s .55s;cursor:pointer}
+.lb-tapa b{font-family:Georgia,serif;font-size:clamp(1.6rem,5vw,2.8rem);letter-spacing:.08em;text-shadow:0 2px 0 #1b0e06}
+.lb-tapa span{font-size:2.2rem;letter-spacing:.3em}
+.lb-abierto .lb-tapa{transform:perspective(2000px) rotateY(-104deg);opacity:0;pointer-events:none}
+.lb-sinanim .lb-tapa{transition:none}
+@media(max-width:760px){
+  .lb-libro{height:calc(100dvh - 20px)}
+  .lb-paginas{display:flex;flex-direction:column;overflow-y:auto;background:var(--perg)}
+  .lb-pag{flex:none;overflow:visible}
+  .lb-pag+.lb-pag{border-top:3px double var(--oro)}
+}
+@media(prefers-reduced-motion:reduce){.lb-tapa,.lb-paginas{transition:none!important}}
+/* ---- Barras de desplazamiento de todo el juego: deslizador blanco, barra negra ---- */
+*{scrollbar-color:#fff #000;scrollbar-width:auto}
+@supports selector(::-webkit-scrollbar){
+  *{scrollbar-color:auto}
+  ::-webkit-scrollbar{width:14px;height:14px;background:#000}
+  ::-webkit-scrollbar-track{background:#000}
+  ::-webkit-scrollbar-thumb{background:#fff;border-radius:7px;border:3px solid #000}
+  ::-webkit-scrollbar-thumb:hover{background:#e6e6e6}
+  ::-webkit-scrollbar-corner{background:#000}
+}
+/* ---- Las ventanas emergentes (nota de una ficha, confirmaciones…) por encima del libro ---- */
+#modal{z-index:20}
+/* ---- Editar dentro del libro (los elementos del editor de siempre se colocan en las páginas) ---- */
+#libro .lb-pag input,#libro .lb-pag textarea{background:#fbf3de;color:var(--tinta);border:2px solid #9b7b44;border-radius:8px}
+#libro .lb-pag ::placeholder{color:#9a8560}
+#libro .lb-pag .soft{font-size:.85rem}
+#libro #drop{border:2px dashed #9b7b44;background:#e9d9b0;color:var(--tinta);margin:0;padding:18px}
+#libro #drop.over{border-color:#3b82f6;background:#dfe8ff}
+#libro #editor{margin-top:0;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+#libro .edit img{border-radius:8px 8px 0 0;border:1px solid #9b7b44}
+#libro .edit input{border-radius:0 0 8px 8px;padding:.3em}
+#libro .edit button{background:#3a2818d9;color:#f0e2c2;border:0}
+#libro .edit .move button{background:#e8d6aa;color:var(--tinta);border:1px solid #9b7b44}
+#libro .edit .move button.has{background:#c9a24b;color:#3a2818}
+#libro .edit.emblem img{outline-color:#c9a24b}
+#libro .edit.emblem .star{background:#c9a24b;color:#3a2818}
+#libro .lb-pag .row{margin-bottom:0}
+#libro .lb-pag>#editor+.row,#libro .lb-botones{margin-top:auto;padding-top:8px}
+#libro .lb-pag .deckTag .cover{box-shadow:0 2px 8px #0006}
+/* ---- «Tu nombre» y «Unirte a una partida» con la hoja del libro ---- */
+.hoja{background:linear-gradient(90deg,#e6d3a6,#f0e2c2 6%,#f0e2c2 94%,#e6d3a6);color:#3a2818;border:5px solid #4a2c18;border-radius:6px 12px 12px 12px;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 2px #c9a24b;padding:14px 18px}
+.hoja h2{font-family:Georgia,'Times New Roman',serif;color:#3a2818;border-bottom:2px solid #c9a24b;padding-bottom:4px;margin:0 0 10px}
+.hoja input{background:#fbf3de;color:#3a2818;border:2px solid #9b7b44;border-radius:8px}
+.hoja ::placeholder{color:#9a8560}
+.hoja button.primary{background:#3b82f6;border:2px solid #1e3a8a;color:#fff;border-radius:8px}
+.hoja #wallet{color:#3a2818;font-family:Georgia,serif}
+/* ---- Avisos y ventanas del juego con el pergamino del libro ---- */
+.box{background:linear-gradient(90deg,#e6d3a6,#f0e2c2 7%,#f0e2c2 93%,#e6d3a6);color:#3a2818;border:5px solid #4a2c18;border-radius:8px 14px 14px 14px;box-shadow:0 14px 40px #000a,inset 0 0 0 2px #c9a24b}
+.box h2{font-family:Georgia,'Times New Roman',serif;color:#3a2818;border-bottom:2px solid #c9a24b;padding-bottom:5px}
+.box p,.box label{color:#3a2818}
+.box button:not(.primary){background:#e8d6aa;color:#3a2818;border:2px solid #9b7b44}
+.box button.primary{background:#3b82f6;border:2px solid #1e3a8a;color:#fff}
+.box .info{color:#5b4428}
+.box #plus{text-shadow:0 1px 0 #fff8}
+.box.zoom{width:auto}
+#options input[type=range]{accent-color:#4a2c18}
+#toast{background:#3a2818;color:#f0e2c2;border:2px solid #c9a24b;font-family:Georgia,serif}
+#lbConfirm{z-index:30}
+#lbConfirm .box{width:min(360px,100%)}
+#lbConfirm .row{justify-content:center;margin-top:14px}
+/* ---- Pestaña Fichas / Normas dentro del editor ---- */
+.lb-conmuta{display:flex;gap:0;margin-bottom:10px;border:2px solid #9b7b44;border-radius:10px;overflow:hidden;flex:none}
+.lb-conmuta button{flex:1;border:0!important;border-radius:0!important;background:#e8d6aa!important;color:#3a2818!important;font-family:Georgia,serif}
+.lb-conmuta button.on{background:#4a2c18!important;color:#f0e2c2!important}
+#lbNormas{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+#lbNormas textarea{flex:1;min-height:260px;resize:none;font-size:1.05rem;line-height:1.5;padding:.8em}
+/* ---- Sala de espera con la hoja del libro ---- */
+#lobby .hoja .soft{color:#6b5233}
+#lobby .hoja .code{color:#4a2c18;font-family:Georgia,serif;text-shadow:0 2px 0 #fff8}
+#lobby .hoja select{background:#fbf3de;color:#3a2818;border:2px solid #9b7b44;border-radius:8px}
+#lobby .hoja .opt{display:block;margin:10px 0;font-family:Georgia,serif}
+#lobby .hoja .opt select{margin-top:4px}
+#lobby .hoja .opt input[type=checkbox]{width:auto;accent-color:#4a2c18}
+#lobby .hoja button:not(.primary){background:#e8d6aa;color:#3a2818;border:2px solid #9b7b44}
+#lobby .hoja button.primary{background:#3b82f6;border:2px solid #1e3a8a;color:#fff}
+#lobby .hoja #lobbyList p{padding:4px 0;border-bottom:1px dotted #9b7b44;color:#3a2818;font-family:Georgia,serif}
+#lobby .hoja #lobbyList p:last-child{border:0}
+#lobby .hoja .gallery .cover{border-color:#9b7b44}
+#lobby .hoja .gallery .cover.sel{border-color:#c9a24b;outline-color:#4a2c18}
+#lobbyLeave,#lobby #waiting{font-family:Georgia,serif}
+#lobby #waiting{color:#fff;text-shadow:0 1px 3px #000}
+#lobbyLeave{background:#3a2818;color:#f0e2c2;border:2px solid #c9a24b}
+/* ---- Tablero de juego más elegante: mesa de tapete verde, marcos de cuero y oro ---- */
+#game{background:radial-gradient(ellipse at 50% 35%,#1f4a3a 0,#143328 55%,#0b1f18 100%)}
+#banner{background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;border-radius:10px;box-shadow:0 3px 10px #0008,inset 0 0 0 1px #0006;font-family:Georgia,'Times New Roman',serif;letter-spacing:.02em}
+#banner.mine{outline-color:#ffe08a}
+.player{background:linear-gradient(#4a2c18,#33200f);border:2px solid #7a5a2c;box-shadow:0 3px 8px #0007;font-family:Georgia,serif}
+.player.turn{border-color:#ffd96a;outline:0;box-shadow:0 0 0 2px #ffd96a66,0 0 18px #ffd96a88}
+.pinfo .soft{color:#d9c39a}
+.mini{border:2px solid #c9a24b;background:#2a1a0d}
+.map i{background:#f0e2c2}.map i.off{background:#1a0f07}
+#boardWrap{background:#0b2a1f55;border:3px solid #6b4a24;border-radius:14px;box-shadow:inset 0 0 30px #000a,0 0 0 2px #c9a24b55;padding:10px}
+#boardWrap.scroll{padding-right:4px}
+.face{border-radius:7px}
+.front{border:2px solid #f0e2c2;box-shadow:0 3px 7px #000a}
+.front span{background:linear-gradient(transparent,#000a 60%);padding-top:12px;text-shadow:0 1px 2px #000,0 0 3px #000;font-family:Georgia,serif}
+.back{border:2px solid #c9a24b;box-shadow:0 3px 7px #000a}
+.card{transition:transform .15s}
+.card:not(.down):hover .inner{filter:brightness(1.08)}
+@media (hover:hover){.card:hover{transform:translateY(-3px)}}
+.guessing .card{outline:2px solid #ffd96a;outline-offset:1px}
+#actions button{background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;color:#f0e2c2;font-family:Georgia,serif;box-shadow:0 3px 8px #0007}
+#actions button.primary{background:linear-gradient(#ffe08a,#e0a82e);color:#3a2212;border-color:#fff1bf}
+#actions button:disabled{opacity:.4}
+#reactMenu button{background:#3a2212}
+#gameTag .cover{border-color:#c9a24b}
+#lobby .hoja h3{color:#4a2c18;font-family:Georgia,serif;margin-top:12px}
+/* ---- Botón Tienda (verde) ---- */
+#openShop{display:block;width:100%;margin:-6px 0 14px;padding:.9em;font-size:1.15rem;background:#2fa65a;border:3px solid #14633a;color:#fff;text-shadow:0 1px 0 #14633a}
+#openShop:hover{background:#3dbd6c}
+/* ---- Tienda: mesa de juego con marco de madera ---- */
+#tienda{z-index:16}
+.tp{width:min(900px,100%);max-height:92vh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#1f4a3a,#0b1f18);border:8px solid #6b4a24;border-radius:16px;box-shadow:0 0 0 3px #c9a24b,0 20px 50px #000;padding:12px 16px 16px}
+.tp-top{display:flex;align-items:center;gap:12px;padding:8px 12px;background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;border-radius:10px;font-family:Georgia,serif}
+.tp-top h2{margin:0;flex:1;color:#f0e2c2;font-size:1.4rem}
+#tWallet{color:#f0e2c2;font-weight:700}
+.tp-x{padding:.2em .7em;background:#3a2212;color:#f0e2c2;border:2px solid #c9a24b}
+.tp-sub{color:#d9c39a;font-family:Georgia,serif;margin:10px 2px;text-align:center}
+#tGrid,.eoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;overflow-y:auto;padding:6px}
+#tGrid{background:#0b2a1f55;border:3px solid #6b4a24;border-radius:12px;box-shadow:inset 0 0 24px #000a}
+.tile{position:relative;aspect-ratio:1;padding:0;background:#f0e2c2;border:2px solid #f0e2c2;border-radius:10px;overflow:hidden;box-shadow:0 3px 7px #000a;display:grid;place-items:center;transition:transform .15s}
+.tile:hover{transform:translateY(-3px)}
+.tile img{width:100%;height:100%;object-fit:contain;display:block}
+.tile:not(.own) img{filter:brightness(.55) saturate(.6)}
+.tile .price{position:absolute;left:50%;bottom:4px;translate:-50% 0;display:flex;align-items:center;background:#000b;color:#fff;border:2px solid #c9a24b;border-radius:20px;padding:2px 10px 2px 2px;font-size:1.1rem}
+.tile .tag{position:absolute;left:0;right:0;bottom:0;background:#14633acc;color:#fff;font-size:.75rem;padding:2px}
+.tile.off img{opacity:.35;filter:grayscale(1)}
+.tile.off .tag{background:#7a1d1dcc}
+.emo-falta{font-size:.7rem;color:#3a2818;word-break:break-all;padding:4px;text-align:center}
+.box.emo{width:min(520px,100%)}
+.box.emo .eoGrid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));max-height:55vh;margin:10px 0}
+#options .box,#options>.box{width:min(400px,100%)}
+#options .eoGrid{max-height:40vh;grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+#leaveNow{width:100%;margin:12px 0 6px;background:#7a1d1d;color:#fff;border:2px solid #c9a24b}
+#actions #emoteBtn{flex:0 0 auto;font-size:1.3rem;padding:.3em .8em}
+.bubble.emote{background:none;border:0;padding:0;top:35%}
+.bubble.emote img{width:clamp(64px,13vh,120px);height:auto;filter:drop-shadow(0 3px 5px #000c);animation:bubble .25s cubic-bezier(.2,1.6,.4,1)}
+/* ---- Sala de espera compacta: dos columnas para no tener que bajar ---- */
+#lobby .panel{padding:10px 14px;margin-bottom:10px}
+#lobby .code{font-size:2rem}
+#lobby .gallery{max-height:24vh}
+#lobby .gallery .cover{--size:76px}
+#lobby .hoja h3{margin:8px 0 2px;font-size:.95rem}
+@media (min-width:820px){
+  #lobby{max-width:980px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);column-gap:16px;align-items:start;align-content:start}
+  #lobby>*{grid-column:1}
+  #lobby>#hostControls{grid-column:2;grid-row:1 / span 5}
+  #lobby>#hostControls:not(.hidden)~#waiting{display:none}
+}
 </style>
 </head>
 <body>
 
 <section id="home" class="screen">
   <h1>¿Es correcto descubrir?</h1>
-  <div class="panel">
+  <div class="panel hoja">
     <h2>Tu nombre</h2>
     <input id="name" maxlength="14" placeholder="Escribe tu nombre">
     <div id="wallet"></div>
   </div>
-  <div class="panel">
+  <div class="panel hoja">
     <h2>Unirte a una partida</h2>
     <div class="row">
       <input id="joinCode" maxlength="5" placeholder="Código de sala" autocapitalize="characters">
@@ -187,16 +386,13 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
   </div>
   <button class="primary" id="hostBtn">Crear sala</button>
   <p id="chosen"></p>
-  <div class="panel">
-    <h2>Barajas</h2>
-    <p class="soft">Elige la baraja para tu sala. Solo la necesita quien la crea.</p>
-    <div class="row" style="margin-top:10px">
-      <select id="deckSelect" class="hidden"></select>
-      <button id="newDeck">Nueva</button>
-      <button id="editDeck">Editar</button>
-      <button id="importBtn">Importar</button>
-      <input type="file" id="importFile" accept=".json" class="hidden">
-    </div>
+  <button id="openBook">📖 Barajas</button>
+  <div id="oldDecks" class="hidden">
+    <select id="deckSelect" class="hidden"></select>
+    <button id="newDeck">Nueva</button>
+    <button id="editDeck">Editar</button>
+    <button id="importBtn">Importar</button>
+    <input type="file" id="importFile" accept=".json" class="hidden">
     <div id="homeDecks"></div>
   </div>
 </section>
@@ -228,14 +424,14 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 </section>
 
 <section id="lobby" class="screen hidden">
-  <div class="panel">
+  <div class="panel hoja">
     <p class="soft" style="text-align:center">Código de sala</p>
     <div class="code" id="roomCode"></div>
     <button id="copyCode" style="display:block;margin:8px auto">Copiar código</button>
   </div>
   <div id="lobbyTag" class="deckTag" style="margin-bottom:14px"></div>
-  <div class="panel"><h2>Jugadores</h2><div id="lobbyList"></div></div>
-  <div class="panel hidden" id="hostControls">
+  <div class="panel hoja"><h2>Jugadores</h2><div id="lobbyList"></div></div>
+  <div class="panel hoja hidden" id="hostControls">
     <label class="opt">⏱️ Tiempo por turno
       <select id="optTime"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="90">1 minuto y medio</option><option value="120">2 minutos</option><option value="0">Sin tiempo</option></select></label>
     <label class="opt">🃏 Fichas en la ronda
@@ -369,11 +565,11 @@ function crearCorazonRekiPixel(){
   return c;
 }
 const HEART=crearCorazonRekiPixel().toDataURL();
-function heart(){ const i=el('img','heart'); i.src=HEART; i.alt='corazones de Reki'; i.draggable=false; return i; }
+function heart(){ const i=el('img','heart'); i.src=HEART; i.alt='corazones'; i.draggable=false; return i; }
 const profile={name:'', hearts:0, paid:[]};
 try{ Object.assign(profile,JSON.parse(localStorage.getItem('qeqProfile'))); }catch(e){}
 function saveProfile(){ try{ localStorage.setItem('qeqProfile',JSON.stringify(profile)); }catch(e){} }
-function showWallet(){ $('wallet').replaceChildren('Tus ahorros: ', heart(), `${profile.hearts} corazones de Reki`); }
+function showWallet(){ $('wallet').replaceChildren('Tus ahorros: ', heart(), `${profile.hearts} corazones`); }
 $('name').value=profile.name; $('name').onchange=()=>{ profile.name=$('name').value.trim(); saveProfile(); };
 showWallet();
 /* Cada acierto se cobra una sola vez, aunque se recargue la página */
@@ -397,6 +593,7 @@ let remote = [];   // mazos subidos al repositorio (Mazo_*.json)
 /* Mazos incluidos en el juego: se dibujan con los emojis del dispositivo */
 const ANIMALS='🐶Perro 🐱Gato 🐭Ratón 🐹Hámster 🐰Conejo 🦊Zorro 🐻Oso 🐼Panda 🐨Koala 🐯Tigre 🦁León 🐮Vaca 🐷Cerdo 🐸Rana 🐵Mono 🐔Gallina 🐧Pingüino 🐤Pollito 🦆Pato 🦅Águila 🦉Búho 🦇Murciélago 🐺Lobo 🐗Jabalí 🐴Caballo 🦄Unicornio 🐝Abeja 🦋Mariposa 🐌Caracol 🐞Mariquita 🐜Hormiga 🕷️Araña 🦂Escorpión 🐢Tortuga 🐍Serpiente 🦎Lagarto 🦖T-Rex 🦕Diplodocus 🐙Pulpo 🦑Calamar 🦐Gamba 🦀Cangrejo 🐡Pez_globo 🐠Pez_tropical 🐬Delfín 🐳Ballena 🦈Tiburón 🐊Cocodrilo 🦓Cebra 🦍Gorila 🐘Elefante 🦏Rinoceronte 🦛Hipopótamo 🐪Camello 🦒Jirafa 🦘Canguro 🦌Ciervo 🦚Pavo_real 🦜Loro 🦩Flamenco';
 const JOBS='👩‍⚕️Médica 👨‍🎓Estudiante 👩‍🏫Profesora 👨‍⚖️Juez 👩‍🌾Agricultora 👨‍🍳Cocinero 👩‍🔧Mecánica 👨‍🏭Obrero 👩‍💼Empresaria 👨‍🔬Científico 👩‍💻Programadora 👨‍🎤Cantante 👩‍🎨Pintora 👨‍✈️Piloto 👩‍🚀Astronauta 👨‍🚒Bombero 👮‍♀️Policía 🕵️Detective 💂Guardia_real 👷‍♀️Albañil 🤴Príncipe 👸Princesa 🧙‍♂️Mago 🧚‍♀️Hada 🦸‍♀️Superheroína 🦹‍♂️Villano 🎅Papá_Noel 🤡Payaso 🏄‍♂️Surfista 🚴‍♀️Ciclista 🏊‍♂️Nadador 💇‍♀️Peluquera 💃Bailarina 🧛‍♂️Vampiro 🧜‍♀️Sirena 👰Novia';
+const OBJECTS='✏️Lápiz 📖Libro 📋Pizarra 🎈Globo 🎆Fuegos_artificiales 🔑Llave ⏰Despertador 💡Bombilla 🔭Telescopio 🔨Martillo ✂️Tijeras 📎Clip 🧲Imán 🎸Guitarra 🥁Tambor 🎺Trompeta 🎻Violín 🎹Piano ☂️Paraguas 🕶️Gafas_de_sol 👑Corona 🎩Sombrero_de_copa 🧭Brújula ⚓Ancla 🔦Linterna 🕯️Vela 🪑Silla 🛏️Cama 🚪Puerta 🪞Espejo 🧸Peluche 🎁Regalo 📷Cámara 📞Teléfono ⌚Reloj 💎Diamante 🎲Dado 🧩Puzle 🪁Cometa 🛒Carrito 🚲Bicicleta ⚽Balón 🎾Raqueta 🪣Cubo 🧯Extintor 🔔Campana 🗝️Llave_antigua 🧪Probeta 📺Televisión';
 function emojiDeck(id,name,list){
   const cards=list.split(' ').map((t,i)=>{
     const k=t.search(/[A-ZÁÉÍÓÚ]/), c=el('canvas'); c.width=c.height=360;
@@ -461,7 +658,7 @@ function showChosen(){
 let picked=false;
 async function loadDecks(selected){
   memory = (await dbOp('readonly',s=>s.getAll())) || memory;
-  if(!builtin.length) builtin=[emojiDeck('builtin:animales','Animales',ANIMALS), emojiDeck('builtin:oficios','Oficios',JOBS)];
+  if(!builtin.length) builtin=[emojiDeck('builtin:animales','Animales',ANIMALS), emojiDeck('builtin:oficios','Oficios',JOBS), emojiDeck('builtin:objetos','Objetos',OBJECTS)];
   fillSelects(selected);
 }
 /* En GitHub Pages busca los archivos Mazo_*.json del repositorio */
@@ -593,7 +790,7 @@ $('exportDeck').onclick=()=>{
   a.download=draft.name.replace(/[^\p{L}\p{N} _-]/gu,'')+'.json'; a.click();
 };
 $('deleteDeck').onclick=async()=>{
-  if(!confirm('¿Borrar esta baraja?')) return;
+  if(!await confirmar('Se borrará esta baraja y no se podrá recuperar.','Borrar','Cancelar')) return;
   await dbOp('readwrite',s=>s.delete(draft.id)); memory=memory.filter(d=>d.id!==draft.id);
   await loadDecks(); show('home');
 };
@@ -620,6 +817,8 @@ let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, cod
 const DEAL_MS=2500;
 const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preguntar por los ojos','No puedes decir «hombre» ni «mujer»',
   'No puedes preguntar por la ropa','Tu pregunta debe rimar','Pregunta como si fueras un personaje de la historia','No puedes preguntar por la edad','Tu pregunta solo puede tener 5 palabras'];
+const EMOTES=['Actually1','Asustado1','Asustado2','Asustado3','Asustar1','Asustar2','Avergonzado1','Avergonzado2','Enfado1','Enfado2','Enfado3','Fastidiando1','Llorar1','Llorar2','Mafioso1','Nervioso1','Nose1','Para1','Pensar1','Pensar2','Presumir1','Risa1','Saludar1','Senalar1','Silencio1','Wtf1'];
+let emoRx={};
 const REACTS={yes:['👍','Sí'],no:['👎','No'],idk:['🤷','No sé']};
 let reactions={}, podiumShown=false;
 let turnSeen='', turnEnd=0, lastCode='';
@@ -660,7 +859,7 @@ function accept(conn){
       if(G.deck) sendDeck(conn);
       if(G.phase==='play' && !G.turn) advance(null);
       sync();
-    } else if(pid && ['choose','pass','guess','flips','react'].includes(m.type)) action(pid,m);
+    } else if(pid && ['choose','pass','guess','flips','react','emote'].includes(m.type)) action(pid,m);
   });
   const gone=()=>{
     if(!pid || G.conns[pid]!==conn) return;
@@ -747,6 +946,12 @@ function action(pid,m){
     Object.values(G.conns).forEach(c=>c.send({type:'react', id:pid, r:m.r}));
     return showReaction(pid,m.r);
   }
+  if(m.type==='emote'){
+    if(G.phase==='lobby' || !EMOTES.includes(m.e) || Date.now()-(p.emoted||0)<1200) return;
+    p.emoted=Date.now();
+    Object.values(G.conns).forEach(c=>c.send({type:'emote', id:pid, e:m.e}));
+    return showEmote(pid,m.e);
+  }
   if(m.type==='flips'){
     if(G.phase==='lobby' || !Array.isArray(m.list)) return;
     p.down=[...new Set(m.list)].filter(i=>G.deck.cards[i]); return sync();
@@ -821,6 +1026,7 @@ function connect(name){
       else if(m.type==='card'){ incoming.cards[m.i]={name:m.name,img:m.img,info:String(m.info||'')}; if(++incoming.got===incoming.n){ deck=incoming; if(view) apply(view); } }
       else if(m.type==='state') apply(m.view);
       else if(m.type==='react') showReaction(m.id,m.r);
+      else if(m.type==='emote') showEmote(m.id,m.e);
       else if(m.type==='closed'){ goHome(); toast('Quien creó la sala ha cerrado la partida'); }
     });
     const mine=hostConn;
@@ -837,13 +1043,13 @@ function connect(name){
 function goHome(){
   stopDeal(); clearTimeout(splashTimer);
   const old=peer; hostConn=null; peer=null; isHost=false; G=null; view=null; deck=null; incoming=null;
-  down=new Set(); reactions={}; podiumShown=false; guessing=false; lastEvent=0; roundSeen=0; turnSeen=''; lastCode='';
+  down=new Set(); reactions={}; emoRx={}; podiumShown=false; guessing=false; lastEvent=0; roundSeen=0; turnSeen=''; lastCode='';
   $('modal').classList.add('hidden'); $('splash').innerHTML='';
   $('hostBtn').disabled=false; $('joinBtn').disabled=false; $('joinCode').value=''; show('home');
   if(old) setTimeout(()=>old.destroy(),500);
 }
-function leave(){
-  if(!confirm(isHost?'¿Cerrar la partida? Todos volverán al menú.':'¿Abandonar la partida?')) return;
+async function leave(){
+  if(!await confirmar(isHost?'Se cerrará la partida y todos los jugadores volverán al menú.':'Saldrás de la partida en curso.',isHost?'Cerrar partida':'Abandonar','Quedarme')) return;
   if(isHost) Object.values(G.conns).forEach(c=>c.send({type:'closed'}));
   goHome();
 }
@@ -922,6 +1128,8 @@ function buildBoard(){
       b.classList.toggle('down'); play('flip');
       send({type:'flips',list:[...down]});
     };
+    b.ondblclick=()=>{ if(!guessing) zoom(i,c.name); };
+    b.style.touchAction='manipulation';
     if(down.has(i)) b.classList.add('down');
     $('board').append(b);
   });
@@ -982,6 +1190,8 @@ function renderGame(){
     if(p.norm && p.id!==myId){
       const chip=el('button','normChip','📜'); chip.title='Ver normas'; chip.onclick=showNorms; box.append(chip);
     }
+    const em=emoRx[p.id];
+    if(em){ const bub=el('div','bubble emote'); bub.append(emoteImg(em.e)); box.append(bub); }
     const re=reactions[p.id];
     if(re){ const bub=el('div','bubble'); bub.append(el('big','',REACTS[re.r][0]), REACTS[re.r][1]); box.append(bub); }
     box.append(mini,info); $('players').append(box);
@@ -1060,6 +1270,12 @@ $('guessBtn').onclick=()=>{
   box.append(el('h2','','¿Vas a adivinar?'), el('p','','No podrás volver atrás. Si fallas o se acaba el tiempo, quedas fuera.'), row);
   $('modal').classList.remove('hidden');
 };
+function showEmote(id,e){
+  if(!EMOTES.includes(e)) return;
+  const re=emoRx[id]={e}; play('click');
+  if(view?.phase!=='lobby') renderGame();
+  setTimeout(()=>{ if(emoRx[id]===re){ delete emoRx[id]; if(view&&view.phase!=='lobby') renderGame(); } },4000);
+}
 function showReaction(id,r){
   if(!Object.hasOwn(REACTS,r)) return;
   const re=reactions[id]={r}; play('click');
@@ -1096,8 +1312,8 @@ function showPodium(){
 $('podiumBtn').onclick=()=>{ G.podium=true; sync(); G.podium=false; sync(); };
 $('startBtn').onclick=startRound;
 $('nextBtn').onclick=startRound;
-$('restartBtn').onclick=()=>{
-  if(!confirm('¿Reiniciar la partida? La puntuación vuelve a cero.')) return;
+$('restartBtn').onclick=async()=>{
+  if(!await confirmar('La puntuación de todos vuelve a cero.','Reiniciar','Cancelar')) return;
   G.players=G.players.filter(p=>p.on); G.players.forEach(p=>p.score=0); startRound();
 };
 $('leaveBtn').onclick=leave; $('lobbyLeave').onclick=leave;
@@ -1450,6 +1666,335 @@ loadDecks().then(loadRemote);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* =========================================================
+   LIBRO DE BARAJAS — el botón azul «Barajas» del menú abre un libro con dos pestañas:
+   · Barajas: a la izquierda todas las barajas (las del juego y las tuyas); a la derecha la elegida, con sus fichas
+     y sus acciones (usar en mi sala, editar, exportar, borrar). «Nueva» e «Importar» abajo a la izquierda.
+   · Estadísticas: partidas terminadas, fichas acertadas y falladas, % de victoria, racha y desglose por baraja.
+   Se apoya en lo que ya hacía el juego (allDecks, openEditor, loadDecks…). Para quitarlo: borra este <script>, su <style>
+   y el botón #openBook, y quita el atributo class="hidden" del <div id="oldDecks">.
+   ========================================================= */
+(function(){
+  const CL = 'qeqStats';
+  const vacio = () => ({ partidas:0, aciertos:0, fallos:0, tiempo:0, racha:0, mejor:0, porBaraja:{}, vistos:[] });
+  function cargar(){ try{ const s = JSON.parse(localStorage.getItem(CL)); if(s && typeof s === 'object') return Object.assign(vacio(), s); }catch(e){} return vacio(); }
+  let stats = cargar();
+  const guardarStats = () => { try{ localStorage.setItem(CL, JSON.stringify(stats)); }catch(e){} };
+
+  /* ---------- estadísticas: se cuenta cuando TU ronda termina (acierto, fallo o se acabó el tiempo) ---------- */
+  function registrar(ev){
+    if(!ev || ev.id !== myId || !ev.uid || stats.vistos.includes(ev.uid)) return;   // cada resultado cuenta una sola vez
+    stats.vistos = stats.vistos.concat(ev.uid).slice(-80);
+    stats.partidas++;
+    if(ev.win){ stats.aciertos++; stats.racha++; stats.mejor = Math.max(stats.mejor, stats.racha); } else { stats.fallos++; stats.racha = 0; if(ev.late) stats.tiempo++; }
+    const nombre = (typeof deck !== 'undefined' && deck && deck.name) || 'Otra baraja';
+    const b = stats.porBaraja[nombre] || (stats.porBaraja[nombre] = { p:0, a:0 });
+    b.p++; if(ev.win) b.a++;
+    guardarStats();
+    if(abierto && tab === 'stats') pintar();
+  }
+  const _award = window.award;
+  window.award = function(ev){ try{ registrar(ev); }catch(e){} return _award.apply(this, arguments); };
+
+  /* ---------- el libro ---------- */
+  let abierto = false, tab = 'barajas', sel = null, desdeLibro = false, yaAbierto = false, editando = false, nodosIzq = null;
+  const raiz = el('div', 'hidden'); raiz.id = 'libro';
+  raiz.innerHTML = `<div class="lb-libro" role="dialog" aria-label="Libro de barajas">
+    <div class="lb-barra"><button class="lb-tab" data-t="barajas">Barajas</button><button class="lb-tab" data-t="stats">Estadísticas</button><button class="lb-cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="lb-cuerpo"><div class="lb-paginas"><div class="lb-pag" id="lbIzq"></div><div class="lb-pag" id="lbDer"></div></div>
+      <div class="lb-tapa"><span>✦ ❦ ✦</span><b>BARAJAS</b><p class="soft" style="color:#e8cf91aa">Toca para abrir</p></div></div></div>`;
+  document.body.append(raiz);
+  const L = raiz.querySelector('.lb-libro'), izq = raiz.querySelector('#lbIzq'), der = raiz.querySelector('#lbDer');
+  const sonido = k => { try{ play(k); }catch(e){} };
+
+  function abrir(opts){
+    opts = opts || {};
+    raiz.classList.remove('hidden'); abierto = true;
+    const actual = $('deckSelect').value;
+    if(!sel || !allDecks().some(d => d.id === sel)) sel = actual || (allDecks()[0] && allDecks()[0].id) || null;
+    if(opts.elegir) sel = opts.elegir;
+    if(opts.tab) tab = opts.tab;
+    const sinAnim = opts.sinTapa || yaAbierto || matchMedia('(prefers-reduced-motion:reduce)').matches;
+    L.classList.toggle('lb-sinanim', sinAnim);
+    pintar();
+    if(sinAnim){ L.classList.add('lb-abierto'); }
+    else { L.classList.remove('lb-abierto'); sonido('flip'); setTimeout(() => { L.classList.add('lb-abierto'); }, 350); }
+    yaAbierto = true;
+  }
+  /* ---------- confirmación con el estilo del libro (en vez del aviso del navegador) ---------- */
+  window.confirmar = function(texto, si, no){
+    return new Promise(res => {
+      let c = $('lbConfirm');
+      if(!c){ c = el('div','overlay'); c.id = 'lbConfirm'; document.body.append(c); }
+      const caja = el('div','box'), fila = el('div','row');
+      const bn = el('button','', no || 'Cancelar'), bs = el('button','primary', si || 'Aceptar');
+      const fin = v => { c.classList.add('hidden'); document.removeEventListener('keydown', tecla, true); res(v); };
+      const tecla = e => { if(e.key === 'Escape'){ e.stopPropagation(); fin(false); } };
+      bn.onclick = () => fin(false); bs.onclick = () => fin(true);
+      document.addEventListener('keydown', tecla, true);
+      fila.append(bn, bs); caja.append(el('h2','','¿Seguro?'), el('p','',texto), fila);
+      c.replaceChildren(caja); c.classList.remove('hidden'); bs.focus();
+    });
+  };
+  async function pedirCerrar(){   // ✕ / Esc / clic fuera: si se está editando, se pregunta antes de perder los cambios
+    if(editando){ if(await confirmar('Si sales ahora se perderán los cambios que no hayas guardado.','Salir sin guardar','Seguir editando')) $('backHome').click(); return; }
+    cerrar();
+  }
+  function cerrar(){ abierto = false; raiz.classList.add('hidden'); L.classList.remove('lb-abierto'); yaAbierto = false; }
+  raiz.querySelector('.lb-cerrar').onclick = pedirCerrar;
+  raiz.onclick = e => { if(e.target === raiz) pedirCerrar(); };
+  raiz.querySelector('.lb-tapa').onclick = () => { L.classList.remove('lb-sinanim'); L.classList.add('lb-abierto'); };
+  addEventListener('keydown', e => { if(e.key === 'Escape' && abierto && $('modal').classList.contains('hidden')) pedirCerrar(); });
+  raiz.querySelectorAll('.lb-tab').forEach(b => b.onclick = () => { if(editando) return toast('Termina o cancela la edición de la baraja'); tab = b.dataset.t; sonido('click'); pintar(); });
+  $('openBook').onclick = () => { sonido('click'); abrir(); };
+
+  /* ---------- pintado ---------- */
+  function mini(d){
+    const m = el('span', 'lb-mini'), c = d.cards && d.cards.length && d.cards[d.emblem ?? emblemOf(d.cards)];
+    if(c){ const im = el('img'); im.src = c.img; im.alt = ''; im.draggable = false; m.append(im); } else m.textContent = '🂠';
+    return m;
+  }
+  function pintar(){
+    if(editando) return;
+    raiz.querySelectorAll('.lb-tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    izq.innerHTML = ''; der.innerHTML = '';
+    tab === 'barajas' ? pintarBarajas() : pintarStats();
+  }
+  function pintarBarajas(){
+    izq.append(el('h2', '', 'Barajas'));
+    for(const [titulo, lista, vacioTxt] of [['Mazos del juego', gameDecks(), ''], ['Mis barajas', memory, 'Aún no tienes barajas propias. Pulsa «Nueva baraja» para crear una.']]){
+      izq.append(el('h3', '', titulo));
+      lista.forEach(d => {
+        const f = el('button', 'lb-fila' + (d.id === sel ? ' sel' : '')), t = el('span');
+        t.append(d.name, el('small', '', d.cards ? `${d.cards.length} fichas` : 'sin cargar'));
+        f.append(mini(d), t);
+        if(d.id === $('deckSelect').value){ const s = el('span', '', '✔'); s.style.marginLeft = 'auto'; s.title = 'Elegida para tu sala'; f.append(s); }
+        f.onclick = () => { sel = d.id; sonido('click'); pintar(); };
+        izq.append(f);
+      });
+      if(!lista.length && vacioTxt) izq.append(el('p', 'soft', vacioTxt));
+    }
+    const pie = el('div', 'lb-pie'), nueva = el('button', 'primary', '＋ Nueva baraja'), imp = el('button', '', '⇪ Importar');
+    nueva.onclick = () => openEditor(); imp.onclick = () => $('importFile').click();
+    pie.append(nueva, imp); izq.append(pie);
+    detalle();
+  }
+  async function detalle(){
+    const id = sel;
+    if(!id){ der.append(el('h2', '', 'Ninguna baraja'), el('p', 'soft', 'Crea una con «Nueva baraja» o importa un archivo.')); return; }
+    const d = await getDeck(id);
+    if(id !== sel || tab !== 'barajas') return;
+    der.innerHTML = '';
+    if(!d || !d.cards){ der.append(el('h2', '', 'Cargando…')); return; }
+    const mia = memory.some(x => x.id === d.id), eleg = $('deckSelect').value === d.id;
+    const cab = el('div', 'lb-cab'), tt = el('div');
+    tt.append(el('b', '', d.name), el('br'), el('span', 'soft', `${d.cards.length} fichas · ${mia ? 'tuya' : 'del juego'}`));
+    cab.append(mini(d), tt); der.append(cab);
+    const ac = el('div', 'lb-acciones');
+    const usar = el('button', 'primary', eleg ? '✔ Elegida para tu sala' : 'Usar en mi sala');
+    usar.disabled = eleg;
+    usar.onclick = () => { picked = true; fillSelects(d.id); toast('Baraja elegida: ' + d.name); cerrar(); };
+    const ed = el('button', '', mia ? '✎ Editar' : '✎ Editar una copia'); ed.onclick = () => openEditor(d);
+    const ex = el('button', '', '⇩ Exportar');
+    ex.onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ name:d.name, cards:d.cards, norms:d.norms || '' })], { type:'application/json' })); a.download = d.name.replace(/[^\p{L}\p{N} _-]/gu, '') + '.json'; a.click(); };
+    ac.append(usar, ed, ex);
+    if(mia){
+      const bo = el('button', 'peligro', '🗑 Borrar');
+      bo.onclick = async () => {
+        if(!await confirmar(`Se borrará la baraja «${d.name}» y no se podrá recuperar.`,'Borrar','Cancelar')) return;
+        await dbOp('readwrite', s => s.delete(d.id)); memory = memory.filter(x => x.id !== d.id);
+        await loadDecks(); sel = $('deckSelect').value || null; pintar();
+      };
+      ac.append(bo);
+    }
+    der.append(ac);
+    if(d.norms && String(d.norms).trim()){ der.append(el('h3', '', '📜 Normas propias'), el('div', 'lb-normas', String(d.norms).trim())); }
+    der.append(el('h3', '', 'Fichas'));
+    const g = el('div', 'lb-fichas');
+    d.cards.forEach(c => { const f = el('div', 'lb-ficha'), im = el('img'); im.src = c.img; im.alt = ''; im.loading = 'lazy'; im.draggable = false; f.append(im, el('span', '', c.name)); f.title = c.info || c.name; g.append(f); });
+    der.append(g);
+  }
+  function pintarStats(){
+    const s = stats, p = s.partidas, pct = p ? Math.round(100 * s.aciertos / p) : 0;
+    izq.append(el('h2', '', 'Estadísticas'));
+    if(!p) izq.append(el('p', 'soft', 'Todavía no has terminado ninguna partida. Cuando adivines (o falles) tu ficha, aparecerá aquí. Si abandonas antes de terminar, no cuenta.'));
+    const gr = el('div', 'lb-grandes');
+    const num = (n, t) => { const d = el('div', 'lb-num'); d.append(el('b', '', String(n)), el('span', '', t)); return d; };
+    gr.append(num(p, 'partidas terminadas'), num(pct + ' %', 'de victorias'), num(s.aciertos, 'fichas acertadas'), num(s.fallos, 'fichas falladas'), num(s.mejor, 'mejor racha'), num(s.tiempo, 'por tiempo agotado'));
+    izq.append(gr);
+    const bar = el('div', 'lb-barra2'), a = el('i'), f = el('i');
+    a.style.cssText = `width:${p ? 100 * s.aciertos / p : 0}%;background:#3a9a5e`; f.style.cssText = `width:${p ? 100 * s.fallos / p : 0}%;background:#b0443a`; bar.append(a, f); izq.append(bar);
+    const co = el('p', 'soft'); co.append('Corazones ganados: ', heart(), String(profile.hearts)); izq.append(co);
+    der.append(el('h2', '', 'Por baraja'));
+    const nombres = Object.keys(s.porBaraja).sort((x, y) => s.porBaraja[y].p - s.porBaraja[x].p);
+    if(!nombres.length) der.append(el('p', 'soft', 'Aquí verás con qué barajas juegas más y cuántas aciertas.'));
+    else {
+      const t = el('table', 'lb-tabla'); t.innerHTML = '<tr><th>Baraja</th><th>Partidas</th><th>Aciertos</th></tr>';
+      nombres.forEach(n => { const b = s.porBaraja[n], r = el('tr'); r.append(el('td', '', n), el('td', '', String(b.p)), el('td', '', `${b.a} (${Math.round(100 * b.a / b.p)} %)`)); t.append(r); });
+      der.append(t);
+    }
+    const pie = el('div', 'lb-pie'), rs = el('button', 'peligro', 'Borrar estadísticas');
+    rs.disabled = !p;
+    rs.onclick = async () => { if(!await confirmar('Se borrarán todas tus estadísticas.','Borrar','Cancelar')) return; stats = vacio(); guardarStats(); pintar(); };
+    pie.append(rs); der.append(pie);
+  }
+
+  /* ---------- editar DENTRO del libro ----------
+     Los elementos del editor de siempre (título, imagen de la baraja, normas, arrastrar imágenes, fichas, guardar…) se
+     colocan en las dos páginas mientras se edita y se devuelven a su sitio al terminar: así funcionan exactamente igual. */
+  let todos = null;
+  function entrarEdicion(){
+    if(!abierto) abrir({ sinTapa:true });
+    editando = true;
+    raiz.querySelectorAll('.lb-tab').forEach(b => b.classList.toggle('on', b.dataset.t === 'barajas'));
+    const ed = $('edit'), panel = ed.querySelector('.panel'), fila = ed.querySelector(':scope > .row');
+    todos = [...panel.childNodes].filter(n => n !== $('editor'));
+    const tx = $('deckNorms'), et = tx.previousElementSibling;           // «Normas para el Modo normas…» + cuadro de texto
+    const nor = el('div'); nor.id = 'lbNormas'; nor.classList.add('hidden');
+    nor.append(el('p','soft','Una norma por línea. Cada jugador recibirá una al azar en el Modo normas.'), tx);
+    tx.removeAttribute('rows'); tx.style.margin = '0';
+    et.remove();
+    izq.replaceChildren(...todos.filter(n => n !== tx && n !== et));
+    const bF = el('button','on','🃏 Fichas'), bN = el('button','','📜 Normas'), cm = el('div','lb-conmuta');
+    const ver = n => { bF.classList.toggle('on', !n); bN.classList.toggle('on', n); $('editor').classList.toggle('hidden', n); nor.classList.toggle('hidden', !n); sonido('click'); };
+    bF.onclick = () => ver(false); bN.onclick = () => ver(true); cm.append(bF, bN);
+    fila.classList.add('lb-botones');
+    der.replaceChildren(cm, $('editor'), nor, fila);
+    izq.scrollTop = 0; der.scrollTop = 0;
+    entrarEdicion.et = et; entrarEdicion.tx = tx;
+  }
+  function salirEdicion(){
+    const ed = $('edit'), panel = ed.querySelector('.panel'), fila = der.querySelector('.lb-botones');
+    const tx = entrarEdicion.tx, et = entrarEdicion.et;
+    tx.setAttribute('rows','4'); tx.style.margin = '6px 0 12px';
+    $('editor').classList.remove('hidden');
+    if(todos) panel.replaceChildren(...todos, $('editor'));
+    if(fila){ fila.classList.remove('lb-botones'); ed.append(fila); }
+    todos = null; nodosIzq = null; editando = false; izq.innerHTML = ''; der.innerHTML = '';
+  }
+  const _sort = $('sortBtn').onclick;
+  $('sortBtn').onclick = async () => { if(await confirmar('Las fichas se reordenarán alfabéticamente y se perderá el orden que hayas puesto.','Ordenar','Cancelar')) _sort(); };
+  /* al arrastrar una ficha, acercarse al borde de la página de fichas la desplaza (durante un arrastre el navegador no envía la rueda) */
+  let vel = 0, raf = 0;
+  const bucle = () => { if(vel){ const c = editando ? der : null; if(c) c.scrollTop += vel; raf = requestAnimationFrame(bucle); } else raf = 0; };
+  document.addEventListener('dragover', e => {
+    if(!editando){ vel = 0; return; }
+    const r = der.getBoundingClientRect(), z = 70;
+    if(e.clientX < r.left || e.clientX > r.right) vel = 0;
+    else if(e.clientY < r.top + z) vel = -Math.ceil((r.top + z - e.clientY) / 4);
+    else if(e.clientY > r.bottom - z) vel = Math.ceil((e.clientY - (r.bottom - z)) / 4);
+    else vel = 0;
+    if(vel && !raf) raf = requestAnimationFrame(bucle);
+  });
+  ['dragend','drop'].forEach(t => document.addEventListener(t, () => { vel = 0; }));
+  const _openEditor = window.openEditor;
+  window.openEditor = function(){ desdeLibro = true; return _openEditor.apply(this, arguments); };
+  const _show = window.show;
+  window.show = function(id){
+    if(id === 'edit' && desdeLibro){ entrarEdicion(); return; }          // el editor se queda dentro del libro
+    const r = _show.apply(this, arguments);
+    if(id === 'home' && desdeLibro){
+      desdeLibro = false;
+      if(editando) salirEdicion();
+      abrir({ sinTapa:true, elegir:$('deckSelect').value || undefined });
+    }
+    return r;
+  };
+})();
+/* ============ TIENDA DE EMOTES + opciones (pestaña Emotes, abandonar) ============ */
+(function(){
+  const PRECIO = 2, CARPETA = 'emotes/';
+  profile.emotes = Array.isArray(profile.emotes) ? profile.emotes : [];
+  profile.emoteHidden = Array.isArray(profile.emoteHidden) ? profile.emoteHidden : [];
+  const mios = () => EMOTES.filter(n => profile.emotes.includes(n));
+  const visibles = () => mios().filter(n => !profile.emoteHidden.includes(n));
+
+  /* imagen de un emote (si falta el archivo se ve el nombre para saber cuál falta) */
+  window.emoteImg = function(n, cls){
+    const i = el('img', cls || ''); i.src = CARPETA + n + '.png'; i.alt = n; i.draggable = false;
+    i.onerror = () => { const f = el('span','emo-falta', n); i.replaceWith(f); };
+    return i;
+  };
+
+  /* ---------- Tienda ---------- */
+  const T = el('div','overlay hidden'); T.id = 'tienda';
+  T.innerHTML = '<div class="tp"><div class="tp-top"><h2>🛒 Tienda</h2><div id="tWallet"></div><button class="tp-x" aria-label="Cerrar">✕</button></div>' +
+    '<p class="tp-sub">Emotes para usar en partidas.</p><div id="tGrid"></div></div>';
+  document.body.append(T);
+  const cartera = () => $('tWallet').replaceChildren('Tienes ', heart(), String(profile.hearts));
+  function pintarTienda(){
+    cartera(); const g = $('tGrid'), y = g.scrollTop; g.innerHTML = '';
+    EMOTES.forEach(n => {
+      const tuyo = profile.emotes.includes(n), t = el('button','tile' + (tuyo ? ' own' : ''));
+      t.append(emoteImg(n));
+      if(tuyo) t.append(el('b','tag','✓ Tuyo'));
+      else { const p = el('b','price'); p.append(heart(), String(PRECIO)); t.append(p); }
+      t.onclick = async () => {
+        if(tuyo) return toast('Ya tienes este emote');
+        if(profile.hearts < PRECIO) return toast(`Te faltan ${PRECIO - profile.hearts} corazones`);
+        if(!await confirmar(`¿Comprar este emote por ${PRECIO} corazones?`,'Comprar','Ahora no')) return;
+        if(profile.hearts < PRECIO) return;
+        profile.hearts -= PRECIO; profile.emotes.push(n); saveProfile(); showWallet(); pintarTienda(); play('win');
+      };
+      g.append(t);
+    });
+    g.scrollTop = y;
+  }
+  const abrirTienda = () => { pintarTienda(); T.classList.remove('hidden'); };
+  const cerrarTienda = () => T.classList.add('hidden');
+  T.querySelector('.tp-x').onclick = cerrarTienda;
+  T.onclick = e => { if(e.target === T) cerrarTienda(); };
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !T.classList.contains('hidden') && $('lbConfirm')?.classList.contains('hidden') !== false) cerrarTienda(); });
+  const bt = el('button','','🛒 Tienda'); bt.id = 'openShop'; bt.onclick = abrirTienda;
+  $('openBook').after(bt);
+
+  /* ---------- Opciones: pestañas Sonido / Emotes + abandonar ---------- */
+  const caja = $('options').firstElementChild, titulo = caja.querySelector('h2'), cerrar = $('optionsClose');
+  titulo.textContent = 'Opciones';
+  const pS = el('div'), pE = el('div','hidden');
+  [...caja.querySelectorAll('label')].forEach(l => pS.append(l));
+  const tabs = el('div','lb-conmuta'), bS = el('button','on','🔊 Sonido'), bE = el('button','','😀 Emotes');
+  tabs.append(bS, bE);
+  const sal = el('button','','🚪 Abandonar partida'); sal.id = 'leaveNow'; sal.classList.add('hidden');
+  titulo.after(tabs); tabs.after(pS); pS.after(pE); pE.after(sal);
+  const ver = e => { bS.classList.toggle('on', !e); bE.classList.toggle('on', e); pS.classList.toggle('hidden', e); pE.classList.toggle('hidden', !e); if(e) pintarEmotes(); };
+  bS.onclick = () => ver(false); bE.onclick = () => ver(true);
+  function pintarEmotes(){
+    pE.innerHTML = '';
+    if(!mios().length){ pE.append(el('p','tp-sub','Aún no tienes emotes. Consíguelos en la Tienda del menú inicial.')); return; }
+    pE.append(el('p','tp-sub','Pulsa un emote para ocultarlo o mostrarlo en la partida.'));
+    const g = el('div','eoGrid');
+    mios().forEach(n => {
+      const off = profile.emoteHidden.includes(n), t = el('button','tile own' + (off ? ' off' : ''));
+      t.append(emoteImg(n)); if(off) t.append(el('b','tag','Oculto'));
+      t.onclick = () => { profile.emoteHidden = off ? profile.emoteHidden.filter(x => x !== n) : profile.emoteHidden.concat(n); saveProfile(); pintarEmotes(); };
+      g.append(t);
+    });
+    pE.append(g);
+  }
+  $('gear').addEventListener('click', () => {
+    ver(false);
+    const dentro = !$('game').classList.contains('hidden') || !$('lobby').classList.contains('hidden');
+    sal.classList.toggle('hidden', !dentro);
+    sal.textContent = isHost ? '🚪 Cerrar la partida' : '🚪 Abandonar partida';
+  });
+  sal.onclick = () => { $('options').classList.add('hidden'); leave(); };
+
+  /* ---------- Elegir un emote durante la partida (también quien tiene el turno) ---------- */
+  const eb = el('button','','😀'); eb.id = 'emoteBtn'; eb.title = 'Emotes'; eb.setAttribute('aria-label','Emotes');
+  $('reactBtn').after(eb);
+  eb.onclick = () => {
+    const l = visibles();
+    if(!l.length) return toast(mios().length ? 'Tienes todos los emotes ocultos (Opciones › Emotes)' : 'Aún no tienes emotes: cómpralos en la Tienda');
+    const box = openBox('emotes'); box.classList.add('emo');
+    const g = el('div','eoGrid');
+    l.forEach(n => { const t = el('button','tile own'); t.append(emoteImg(n)); t.onclick = () => { $('modal').classList.add('hidden'); send({type:'emote', e:n}); }; g.append(t); });
+    const x = el('button','','Cerrar'); x.onclick = () => $('modal').classList.add('hidden');
+    box.append(el('h2','','Emotes'), g, x);
+  };
 })();
 </script>
 </body>
