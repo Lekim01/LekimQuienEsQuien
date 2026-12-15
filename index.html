@@ -203,7 +203,9 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .lb-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
 .lb-ficha{text-align:center;font-size:.72rem;line-height:1.15;overflow-wrap:anywhere}
 .lb-ficha img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;border:1px solid #9b7b44;background:#cdb77d}
-.lb-normas{background:#e6d3a6;border-radius:8px;padding:8px 12px;font-size:.85rem;white-space:pre-line;max-height:110px;overflow-y:auto}
+.lb-normas{background:#e6d3a6;border:1px solid #9b7b44;border-radius:8px;margin:0;padding:12px 14px 12px 36px;font-size:1.05rem;line-height:1.5}
+.lb-normas li{margin:0 0 8px;padding-left:4px}
+.lb-normas li::marker{color:#8a6a2c;font-weight:700}
 .lb-grandes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lb-num{background:#e6d3a6;border:1px solid #b99a5e;border-radius:10px;padding:10px;text-align:center}
 .lb-num b{display:block;font-size:1.9rem;font-family:Georgia,serif;line-height:1.1}
@@ -1782,6 +1784,7 @@ loadDecks().then(loadRemote);
     pie.append(nueva, imp); izq.append(pie);
     detalle();
   }
+  let vistaNormas = false;
   async function detalle(){
     const id = sel;
     if(!id){ der.append(el('h2', '', 'Ninguna baraja'), el('p', 'soft', 'Crea una con «Nueva baraja» o importa un archivo.')); return; }
@@ -1811,11 +1814,29 @@ loadDecks().then(loadRemote);
       ac.append(bo);
     }
     der.append(ac);
-    if(d.norms && String(d.norms).trim()){ der.append(el('h3', '', '📜 Normas propias'), el('div', 'lb-normas', String(d.norms).trim())); }
-    der.append(el('h3', '', 'Fichas'));
-    const g = el('div', 'lb-fichas');
-    d.cards.forEach(c => { const f = el('div', 'lb-ficha'), im = el('img'); im.src = c.img; im.alt = ''; im.loading = 'lazy'; im.draggable = false; f.append(im, el('span', '', c.name)); f.title = c.info || c.name; g.append(f); });
-    der.append(g);
+    const lineas = String(d.norms || '').split('\n').map(x => x.trim()).filter(Boolean);
+    if(!lineas.length) vistaNormas = false;
+    const zona = el('div');
+    const pintaZona = () => {
+      zona.innerHTML = '';
+      if(vistaNormas){
+        const ol = el('ol', 'lb-normas');
+        lineas.forEach(t => ol.append(el('li', '', t)));
+        zona.append(ol); return;
+      }
+      const g = el('div', 'lb-fichas');
+      d.cards.forEach(c => { const f = el('div', 'lb-ficha'), im = el('img'); im.src = c.img; im.alt = ''; im.loading = 'lazy'; im.draggable = false; f.append(im, el('span', '', c.name)); f.title = c.info || c.name; g.append(f); });
+      zona.append(g);
+
+    };
+    if(lineas.length){
+      const cm = el('div', 'lb-conmuta'), bF = el('button', '', '🃏 Fichas (' + d.cards.length + ')'), bN = el('button', '', '📜 Normas (' + lineas.length + ')');
+      const marca = () => { bF.classList.toggle('on', !vistaNormas); bN.classList.toggle('on', vistaNormas); };
+      bF.onclick = () => { vistaNormas = false; marca(); pintaZona(); sonido('click'); };
+      bN.onclick = () => { vistaNormas = true; marca(); pintaZona(); sonido('click'); };
+      cm.append(bF, bN); der.append(cm); marca();
+    } else der.append(el('h3', '', 'Fichas'));
+    der.append(zona); pintaZona();
   }
   function pintarStats(){
     const s = stats, p = s.partidas, pct = p ? Math.round(100 * s.aciertos / p) : 0;
