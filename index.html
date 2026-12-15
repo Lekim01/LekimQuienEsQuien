@@ -1906,7 +1906,7 @@ loadDecks().then(loadRemote);
 })();
 /* ============ TIENDA DE EMOTES + opciones (pestaña Emotes, abandonar) ============ */
 (function(){
-  const PRECIO = 2, CARPETA = 'emotes/';
+  const PRECIO = 2, CARPETA = '';
   profile.emotes = Array.isArray(profile.emotes) ? profile.emotes : [];
   profile.emoteHidden = Array.isArray(profile.emoteHidden) ? profile.emoteHidden : [];
   const mios = () => EMOTES.filter(n => profile.emotes.includes(n));
