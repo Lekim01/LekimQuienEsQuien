@@ -368,6 +368,16 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
   #lobby>#hostControls{grid-column:2;grid-row:1 / span 5}
   #lobby>#hostControls:not(.hidden)~#waiting{display:none}
 }
+
+/* ---- Sí/No/No sé ahora van dentro del selector de emotes ---- */
+#reactBtn,#reactMenu{display:none!important}
+.tile.base{background:#e8d6aa}
+.baseFace{display:flex;flex-direction:column;align-items:center;color:#3a2818;font-family:Georgia,serif}
+.baseFace big{font-size:2.2rem;line-height:1.1}
+.baseFace small{font-size:.9rem;font-weight:700}
+.lobbyEmo{margin-left:10px;display:inline-flex;align-items:center;vertical-align:middle}
+.lobbyEmo img{height:34px;width:auto}
+#emoteBtnLobby{display:block;margin:0 0 8px;background:#e8d6aa;color:#3a2818;border:2px solid #9b7b44}
 </style>
 </head>
 <body>
@@ -942,14 +952,14 @@ function newRound(d){
 function action(pid,m){
   const p=G.players.find(p=>p.id===pid);
   if(m.type==='react'){
-    if(G.phase!=='play' || G.mode!=='ask' || pid===G.turn || !Object.hasOwn(REACTS,m.r)) return;
+    if(!Object.hasOwn(REACTS,m.r)) return;
     if(Date.now()-(p.reacted||0)<800) return;
     p.reacted=Date.now();
     Object.values(G.conns).forEach(c=>c.send({type:'react', id:pid, r:m.r}));
     return showReaction(pid,m.r);
   }
   if(m.type==='emote'){
-    if(G.phase==='lobby' || !EMOTES.includes(m.e) || Date.now()-(p.emoted||0)<1200) return;
+    if(!EMOTES.includes(m.e) || Date.now()-(p.emoted||0)<1200) return;
     p.emoted=Date.now();
     Object.values(G.conns).forEach(c=>c.send({type:'emote', id:pid, e:m.e}));
     return showEmote(pid,m.e);
@@ -1067,7 +1077,11 @@ function apply(v){
     $('lobbyList').innerHTML='';
     v.players.filter(p=>p.on).forEach((p,i)=>{
       const row=el('p','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''} · ${p.score} ${p.score===1?'pt':'pts'} en esta sesión ·`);
-      row.append(heart(), String(p.hearts)); $('lobbyList').append(row);
+      row.append(heart(), String(p.hearts));
+      const em=emoRx[p.id], re=reactions[p.id];
+      if(em){ const s=el('span','lobbyEmo'); s.append(emoteImg(em.e)); row.append(s); }
+      if(re){ row.append(el('span','lobbyEmo',REACTS[re.r][0]+' '+REACTS[re.r][1])); }
+      $('lobbyList').append(row);
     });
     return;
   }
@@ -1272,17 +1286,18 @@ $('guessBtn').onclick=()=>{
   box.append(el('h2','','¿Vas a adivinar?'), el('p','','No podrás volver atrás. Si fallas o se acaba el tiempo, quedas fuera.'), row);
   $('modal').classList.remove('hidden');
 };
+function repintaEmo(){ if(view) view.phase==='lobby' ? apply(view) : renderGame(); }
 function showEmote(id,e){
   if(!EMOTES.includes(e)) return;
   const re=emoRx[id]={e}; play('click');
-  if(view?.phase!=='lobby') renderGame();
-  setTimeout(()=>{ if(emoRx[id]===re){ delete emoRx[id]; if(view&&view.phase!=='lobby') renderGame(); } },4000);
+  repintaEmo();
+  setTimeout(()=>{ if(emoRx[id]===re){ delete emoRx[id]; repintaEmo(); } },4000);
 }
 function showReaction(id,r){
   if(!Object.hasOwn(REACTS,r)) return;
   const re=reactions[id]={r}; play('click');
-  if(view?.phase==='play') renderGame();
-  setTimeout(()=>{ if(reactions[id]===re){ delete reactions[id]; if(view?.phase==='play') renderGame(); } },4000);
+  repintaEmo();
+  setTimeout(()=>{ if(reactions[id]===re){ delete reactions[id]; repintaEmo(); } },4000);
 }
 $('reactBtn').onclick=()=>$('reactMenu').classList.toggle('hidden');
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ $('reactMenu').classList.add('hidden'); send({type:'react',r:b.dataset.r}); });
@@ -1931,7 +1946,9 @@ loadDecks().then(loadRemote);
   profile.emotes = Array.isArray(profile.emotes) ? profile.emotes : [];
   profile.emoteHidden = Array.isArray(profile.emoteHidden) ? profile.emoteHidden : [];
   const mios = () => EMOTES.filter(n => profile.emotes.includes(n));
-  const visibles = () => mios().filter(n => !profile.emoteHidden.includes(n));
+  const BASE = ['yes','no','idk'];                       // Sí / No / No sé: gratis y siempre tuyos
+  const baseFace = n => { const s = el('span','baseFace'); s.append(el('big','',REACTS[n][0]), el('small','',REACTS[n][1])); return s; };
+  const visibles = () => BASE.concat(mios()).filter(n => !profile.emoteHidden.includes(n));
 
   /* imagen de un emote (si falta el archivo se ve el nombre para saber cuál falta) */
   window.emoteImg = function(n, cls){
@@ -1985,12 +2002,11 @@ loadDecks().then(loadRemote);
   bS.onclick = () => ver(false); bE.onclick = () => ver(true);
   function pintarEmotes(){
     pE.innerHTML = '';
-    if(!mios().length){ pE.append(el('p','tp-sub','Aún no tienes emotes. Consíguelos en la Tienda del menú inicial.')); return; }
-    pE.append(el('p','tp-sub','Pulsa un emote para ocultarlo o mostrarlo en la partida.'));
+    pE.append(el('p','tp-sub', mios().length ? 'Pulsa un emote para ocultarlo o mostrarlo en la partida.' : 'Pulsa para ocultar o mostrar. Más emotes en la Tienda del menú inicial.'));
     const g = el('div','eoGrid');
-    mios().forEach(n => {
-      const off = profile.emoteHidden.includes(n), t = el('button','tile own' + (off ? ' off' : ''));
-      t.append(emoteImg(n)); if(off) t.append(el('b','tag','Oculto'));
+    BASE.concat(mios()).forEach(n => {
+      const off = profile.emoteHidden.includes(n), t = el('button','tile own' + (off ? ' off' : '') + (REACTS[n] ? ' base' : ''));
+      t.append(REACTS[n] ? baseFace(n) : emoteImg(n)); if(off) t.append(el('b','tag','Oculto'));
       t.onclick = () => { profile.emoteHidden = off ? profile.emoteHidden.filter(x => x !== n) : profile.emoteHidden.concat(n); saveProfile(); pintarEmotes(); };
       g.append(t);
     });
@@ -2004,18 +2020,25 @@ loadDecks().then(loadRemote);
   });
   sal.onclick = () => { $('options').classList.add('hidden'); leave(); };
 
-  /* ---------- Elegir un emote durante la partida (también quien tiene el turno) ---------- */
-  const eb = el('button','','😀'); eb.id = 'emoteBtn'; eb.title = 'Emotes'; eb.setAttribute('aria-label','Emotes');
-  $('reactBtn').after(eb);
-  eb.onclick = () => {
+  /* ---------- Elegir un emote (en la sala y en la partida, también quien tiene el turno) ---------- */
+  function elegir(){
     const l = visibles();
-    if(!l.length) return toast(mios().length ? 'Tienes todos los emotes ocultos (Opciones › Emotes)' : 'Aún no tienes emotes: cómpralos en la Tienda');
+    if(!l.length) return toast('Tienes todos los emotes ocultos (Opciones › Emotes)');
     const box = openBox('emotes'); box.classList.add('emo');
     const g = el('div','eoGrid');
-    l.forEach(n => { const t = el('button','tile own'); t.append(emoteImg(n)); t.onclick = () => { $('modal').classList.add('hidden'); send({type:'emote', e:n}); }; g.append(t); });
+    l.forEach(n => {
+      const t = el('button','tile own' + (REACTS[n] ? ' base' : ''));
+      t.append(REACTS[n] ? baseFace(n) : emoteImg(n));
+      t.onclick = () => { $('modal').classList.add('hidden'); send(REACTS[n] ? {type:'react', r:n} : {type:'emote', e:n}); };
+      g.append(t);
+    });
     const x = el('button','','Cerrar'); x.onclick = () => $('modal').classList.add('hidden');
     box.append(el('h2','','Emotes'), g, x);
-  };
+  }
+  const eb = el('button','','😀'); eb.id = 'emoteBtn'; eb.title = 'Emotes'; eb.setAttribute('aria-label','Emotes');
+  $('reactBtn').after(eb); eb.onclick = elegir;
+  const eb2 = el('button','','😀 Emotes'); eb2.id = 'emoteBtnLobby'; eb2.onclick = elegir;
+  $('lobbyLeave').before(eb2);
 })();
 </script>
 </body>
