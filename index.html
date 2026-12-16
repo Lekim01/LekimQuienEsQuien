@@ -378,6 +378,18 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .lobbyEmo{margin-left:10px;display:inline-flex;align-items:center;vertical-align:middle}
 .lobbyEmo img{height:34px;width:auto}
 #emoteBtnLobby{display:block;margin:0 0 8px;background:#e8d6aa;color:#3a2818;border:2px solid #9b7b44}
+
+/* ---- Cartas secretas ocultas (al pasar el cursor / al pulsar) ---- */
+.mini.cover{background:repeating-linear-gradient(45deg,#3a2212 0 8px,#4a2c18 8px 16px);border:2px solid #c9a24b}
+.mini.cover>.face{visibility:hidden}
+.mini.cover::after{content:'👁';font-size:2rem;opacity:.85;position:absolute;inset:0;display:grid;place-items:center}
+.mini.cover.hov:hover>.face,.mini.cover.shown>.face{visibility:visible}
+.mini.cover.hov:hover::after,.mini.cover.shown::after{display:none}
+/* ---- Nota de una ficha: texto negro sobre blanco ---- */
+.box textarea{background:#fff;color:#000;border:2px solid #9b7b44;border-radius:8px}
+.box textarea::placeholder{color:#777}
+#options select{width:100%;margin-top:4px;background:#fbf3de;color:#3a2818;border:2px solid #9b7b44;border-radius:8px;padding:.4em}
+.coverRow{margin:6px 0 10px}
 </style>
 </head>
 <body>
@@ -414,6 +426,7 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
     <h2>Tu baraja</h2>
     <input id="deckName" maxlength="30" placeholder="Título: ¿de qué trata la baraja? (ej. Animales)">
     <div id="editTag" class="deckTag"></div>
+    <div class="row coverRow"><button id="coverBtn">🖼 Imagen propia para la baraja</button><button id="coverClear" class="hidden">↺ Usar la ficha ★</button><input type="file" id="coverFile" accept="image/*" class="hidden"></div>
     <div id="drop">📥 Arrastra aquí tus imágenes o pulsa para elegirlas</div>
     <input type="file" id="files" accept="image/*" multiple class="hidden">
     <p class="soft">Normas para el Modo normas (opcional, una por línea)</p>
@@ -644,7 +657,8 @@ function fillSelects(selected){
 }
 function cover(d,tag){
   const c=el(tag||'div','cover'), card=d.cards&&d.cards.length&&d.cards[d.emblem??emblemOf(d.cards)];
-  if(card){ const im=el('img'); im.src=card.img; im.alt=''; im.draggable=false; c.append(im); }
+  const srcCover=d.coverImg||(card&&card.img);
+  if(srcCover){ const im=el('img'); im.src=srcCover; im.alt=''; im.draggable=false; c.append(im); }
   c.append(el('span','',d.name)); return c;
 }
 /* Galería de barajas: el desplegable oculto guarda cuál está elegida */
@@ -713,14 +727,14 @@ function openEditor(deck){
   $('deckName').value=draft.name; $('deckNorms').value=draft.norms||''; renderEditor(); show('edit');
 }
 function renderEditor(){
-  $('editor').innerHTML='';
+  $('editor').innerHTML=''; $('coverClear').classList.toggle('hidden',!draft.coverImg);
   $('count').textContent=`${draft.cards.length} fichas · Pulsa ★ para elegir el emblema`;
   editTag();
   draft.cards.forEach((c,i)=>{
     const d=el('div','edit'), img=el('img'), inp=el('input'), del=el('button','','✕');
     const star=el('button','star','★'); star.title='Usar como emblema de la baraja';
-    if(i===emblemOf(draft.cards)) d.classList.add('emblem');
-    star.onclick=()=>{ draft.cards.forEach(x=>delete x.emblem); c.emblem=true; renderEditor(); };
+    if(!draft.coverImg && i===emblemOf(draft.cards)) d.classList.add('emblem');
+    star.onclick=()=>{ draft.cards.forEach(x=>delete x.emblem); delete draft.coverImg; c.emblem=true; renderEditor(); };
     img.src=c.img; inp.value=c.name; inp.maxLength=60; inp.oninput=()=>c.name=inp.value;
     del.onclick=()=>{ draft.cards.splice(i,1); renderEditor(); };
     img.draggable=true;
@@ -754,7 +768,7 @@ function moveCard(from,to){
   draft.cards.splice(to,0,...draft.cards.splice(from,1)); renderEditor();
 }
 $('sortBtn').onclick=()=>{ draft.cards.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true,sensitivity:'base'})); renderEditor(); };
-function editTag(){ deckTag($('editTag'),{name:$('deckName').value.trim()||'Mi baraja',cards:draft.cards}); }
+function editTag(){ deckTag($('editTag'),{name:$('deckName').value.trim()||'Mi baraja',cards:draft.cards,coverImg:draft.coverImg}); }
 $('deckName').oninput=editTag;
 $('stripBtn').onclick=()=>{
   const t=$('stripText').value; if(!t) return toast('Escribe el texto que quieres quitar');
@@ -783,6 +797,20 @@ async function addFiles(list){
   renderEditor();
   if(failed) toast(`${failed} archivo(s) no se pudieron leer como imagen`);
 }
+$('coverBtn').onclick=()=>$('coverFile').click();
+$('coverClear').onclick=()=>{ delete draft.coverImg; renderEditor(); };
+$('coverFile').onchange=e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const url=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{
+    const s=Math.min(im.width,im.height), c=el('canvas'); c.width=c.height=Math.min(320,s)||1;
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,c.width,c.height);
+    URL.revokeObjectURL(url); draft.coverImg=c.toDataURL('image/jpeg',.88); renderEditor();
+  };
+  im.onerror=()=>{ URL.revokeObjectURL(url); toast('Ese archivo no se pudo leer como imagen'); };
+  im.src=url;
+};
 $('drop').onclick=()=>$('files').click();
 $('files').onchange=e=>{ addFiles([...e.target.files]); e.target.value=''; };
 ['dragover','drop'].forEach(t=>window.addEventListener(t,e=>e.preventDefault()));
@@ -816,7 +844,7 @@ $('importFile').onchange=async e=>{
   try{
     const d=JSON.parse(await e.target.files[0].text());
     if(!validCards(d)) throw 0;
-    openEditor({id:uid(), name:String(d.name||'Baraja'), cards:d.cards, norms:String(d.norms||'')});
+    openEditor({id:uid(), name:String(d.name||'Baraja'), cards:d.cards, norms:String(d.norms||''), coverImg:(typeof d.coverImg==='string'&&d.coverImg.startsWith('data:image/'))?d.coverImg:undefined});
   }catch(err){ toast('Ese archivo no es una baraja válida'); }
   e.target.value='';
 };
@@ -830,6 +858,7 @@ let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, cod
 const DEAL_MS=2500;
 const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preguntar por los ojos','No puedes decir «hombre» ni «mujer»',
   'No puedes preguntar por la ropa','Tu pregunta debe rimar','Pregunta como si fueras un personaje de la historia','No puedes preguntar por la edad','Tu pregunta solo puede tener 5 palabras'];
+const shownSecrets=new Set();
 const EMOTES=['Actually1','Asustado1','Asustado2','Asustado3','Asustar1','Asustar2','Avergonzado1','Avergonzado2','Enfado1','Enfado2','Enfado3','Fastidiando1','Llorar1','Llorar2','Mafioso1','Nervioso1','Nose1','Para1','Pensar1','Pensar2','Presumir1','Risa1','Saludar1','Senalar1','Silencio1','Wtf1'];
 let emoRx={};
 const REACTS={yes:['👍','Sí'],no:['👎','No'],idk:['🤷','No sé']};
@@ -905,7 +934,7 @@ function advance(fromId){
 async function setTag(){
   const d=await getDeck($('lobbyDeck').value);
   if(!G || !d || !d.cards.length) return;
-  G.tag={name:d.name, img:d.cards[emblemOf(d.cards)].img}; if(G.phase==='lobby') sync();
+  G.tag={name:d.name, img:d.coverImg||d.cards[emblemOf(d.cards)].img}; if(G.phase==='lobby') sync();
 }
 let starting=false;
 async function startRound(){
@@ -1192,7 +1221,13 @@ function renderGame(){
     const box=el('div','player'+(p.id===v.turn?' turn':'')+(p.on?'':' off'));
     const mini=el('div','mini');
     const c=p.secret!=null?deck.cards[p.secret]:null;
-    if(c){ mini.append(face(p.secret)); mini.onclick=()=>zoom(p.secret,p.name); }
+    if(c){ mini.append(face(p.secret)); mini.onclick=()=>zoom(p.secret,p.name);
+      const modoSec=profile.secretMode||'always', claveSec=v.round+':'+p.id;
+      if(modoSec!=='always' && p.id!==myId && !p.done && v.phase!=='over'){
+        mini.classList.add('cover', modoSec==='hover'?'hov':'clk'); mini.title=modoSec==='hover'?'Pasa el cursor para verla':'Pulsa para verla u ocultarla';
+        if(modoSec==='click'){ if(shownSecrets.has(claveSec)) mini.classList.add('shown'); mini.onclick=()=>{ shownSecrets.has(claveSec)?shownSecrets.delete(claveSec):shownSecrets.add(claveSec); renderGame(); }; }
+      }
+    }
     else mini.textContent=p.inRound?'?':'–';
     const info=el('div','pinfo');
     info.append(el('b','',`${i+1}. ${p.name}${p.id===myId?' (tú)':''}`));
@@ -1772,7 +1807,8 @@ loadDecks().then(loadRemote);
   /* ---------- pintado ---------- */
   function mini(d){
     const m = el('span', 'lb-mini'), c = d.cards && d.cards.length && d.cards[d.emblem ?? emblemOf(d.cards)];
-    if(c){ const im = el('img'); im.src = c.img; im.alt = ''; im.draggable = false; m.append(im); } else m.textContent = '🂠';
+    const src = d.coverImg || (c && c.img);
+    if(src){ const im = el('img'); im.src = src; im.alt = ''; im.draggable = false; m.append(im); } else m.textContent = '🂠';
     return m;
   }
   function pintar(){
@@ -1818,7 +1854,7 @@ loadDecks().then(loadRemote);
     usar.onclick = () => { picked = true; fillSelects(d.id); toast('Baraja elegida: ' + d.name); cerrar(); };
     const ed = el('button', '', mia ? '✎ Editar' : '✎ Editar una copia'); ed.onclick = () => openEditor(d);
     const ex = el('button', '', '⇩ Exportar');
-    ex.onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ name:d.name, cards:d.cards, norms:d.norms || '' })], { type:'application/json' })); a.download = d.name.replace(/[^\p{L}\p{N} _-]/gu, '') + '.json'; a.click(); };
+    ex.onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ name:d.name, cards:d.cards, norms:d.norms || '', coverImg:d.coverImg })], { type:'application/json' })); a.download = d.name.replace(/[^\p{L}\p{N} _-]/gu, '') + '.json'; a.click(); };
     ac.append(usar, ed, ex);
     if(mia){
       const bo = el('button', 'peligro', '🗑 Borrar');
@@ -1995,9 +2031,14 @@ loadDecks().then(loadRemote);
   titulo.textContent = 'Opciones';
   const pS = el('div'), pE = el('div','hidden');
   [...caja.querySelectorAll('label')].forEach(l => pS.append(l));
-  const tabs = el('div','lb-conmuta'), bS = el('button','on','🔊 Sonido'), bE = el('button','','😀 Emotes');
+  const tabs = el('div','lb-conmuta'), bS = el('button','on','⚙️ Ajustes'), bE = el('button','','😀 Emotes');
   tabs.append(bS, bE);
   const sal = el('button','','🚪 Abandonar partida'); sal.id = 'leaveNow'; sal.classList.add('hidden');
+  const fs = el('label','',''); fs.append('👁 Cartas secretas de los demás ');
+  const sm = el('select'); [['always','Siempre visibles'],['hover','Al pasar el cursor'],['click','Al pulsar']].forEach(([v,tx]) => { const o = el('option','',tx); o.value = v; sm.append(o); });
+  sm.value = profile.secretMode || 'always';
+  sm.onchange = () => { profile.secretMode = sm.value; saveProfile(); if(view && view.phase !== 'lobby') renderGame(); };
+  fs.append(sm); fs.style.display = 'block'; fs.style.marginTop = '12px'; pS.append(fs);
   titulo.after(tabs); tabs.after(pS); pS.after(pE); pE.after(sal);
   const ver = e => { bS.classList.toggle('on', !e); bE.classList.toggle('on', e); pS.classList.toggle('hidden', e); pE.classList.toggle('hidden', !e); if(e) pintarEmotes(); };
   bS.onclick = () => ver(false); bE.onclick = () => ver(true);
