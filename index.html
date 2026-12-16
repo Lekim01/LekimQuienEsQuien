@@ -605,7 +605,8 @@ let remote = [];   // mazos subidos al repositorio (Mazo_*.json)
 /* Mazos incluidos en el juego: se dibujan con los emojis del dispositivo */
 const ANIMALS='🐶Perro 🐱Gato 🐭Ratón 🐹Hámster 🐰Conejo 🦊Zorro 🐻Oso 🐼Panda 🐨Koala 🐯Tigre 🦁León 🐮Vaca 🐷Cerdo 🐸Rana 🐵Mono 🐔Gallina 🐧Pingüino 🐤Pollito 🦆Pato 🦅Águila 🦉Búho 🦇Murciélago 🐺Lobo 🐗Jabalí 🐴Caballo 🦄Unicornio 🐝Abeja 🦋Mariposa 🐌Caracol 🐞Mariquita 🐜Hormiga 🕷️Araña 🦂Escorpión 🐢Tortuga 🐍Serpiente 🦎Lagarto 🦖T-Rex 🦕Diplodocus 🐙Pulpo 🦑Calamar 🦐Gamba 🦀Cangrejo 🐡Pez_globo 🐠Pez_tropical 🐬Delfín 🐳Ballena 🦈Tiburón 🐊Cocodrilo 🦓Cebra 🦍Gorila 🐘Elefante 🦏Rinoceronte 🦛Hipopótamo 🐪Camello 🦒Jirafa 🦘Canguro 🦌Ciervo 🦚Pavo_real 🦜Loro 🦩Flamenco';
 const JOBS='👩‍⚕️Médica 👨‍🎓Estudiante 👩‍🏫Profesora 👨‍⚖️Juez 👩‍🌾Agricultora 👨‍🍳Cocinero 👩‍🔧Mecánica 👨‍🏭Obrero 👩‍💼Empresaria 👨‍🔬Científico 👩‍💻Programadora 👨‍🎤Cantante 👩‍🎨Pintora 👨‍✈️Piloto 👩‍🚀Astronauta 👨‍🚒Bombero 👮‍♀️Policía 🕵️Detective 💂Guardia_real 👷‍♀️Albañil 🤴Príncipe 👸Princesa 🧙‍♂️Mago 🧚‍♀️Hada 🦸‍♀️Superheroína 🦹‍♂️Villano 🎅Papá_Noel 🤡Payaso 🏄‍♂️Surfista 🚴‍♀️Ciclista 🏊‍♂️Nadador 💇‍♀️Peluquera 💃Bailarina 🧛‍♂️Vampiro 🧜‍♀️Sirena 👰Novia';
-const OBJECTS='✏️Lápiz 📖Libro 📋Pizarra 🎈Globo 🎆Fuegos_artificiales 🔑Llave ⏰Despertador 💡Bombilla 🔭Telescopio 🔨Martillo ✂️Tijeras 📎Clip 🧲Imán 🎸Guitarra 🥁Tambor 🎺Trompeta 🎻Violín 🎹Piano ☂️Paraguas 🕶️Gafas_de_sol 👑Corona 🎩Sombrero_de_copa 🧭Brújula ⚓Ancla 🔦Linterna 🕯️Vela 🪑Silla 🛏️Cama 🚪Puerta 🪞Espejo 🧸Peluche 🎁Regalo 📷Cámara 📞Teléfono ⌚Reloj 💎Diamante 🎲Dado 🧩Puzle 🪁Cometa 🛒Carrito 🚲Bicicleta ⚽Balón 🎾Raqueta 🪣Cubo 🧯Extintor 🔔Campana 🗝️Llave_antigua 🧪Probeta 📺Televisión';
+const OBJECTS='✏️Lápiz 📖Libro 📋Pizarra 🎈Globo 🎆Fuegos_artificiales 🔑Llave ⏰Despertador 💡Bombilla 🔭Telescopio 🔨Martillo ✂️Tijeras 📎Clip 🧲Imán 🎸Guitarra 🥁Tambor 🎺Trompeta 🎻Violín 🎹Piano ☂️Paraguas 🕶️Gafas_de_sol 👑Corona 🎩Sombrero_de_copa 🧭Brújula ⚓Ancla 🔦Linterna 🕯️Vela 🪑Silla 🛏️Cama 🚪Puerta 🪞Espejo 🧸Peluche 🎁Regalo 📷Cámara 📞Teléfono ⌚Reloj 💎Diamante 🎲Dado 🧩Puzle 🪁Cometa 🛒Carrito 🚲Bicicleta ⚽Balón 🎾Raqueta 🪣Cubo 🧯Extintor 🔔Campana 🗝️Llave_antigua 🧪Probeta 📺Televisión 🗡️Espada 🎯Diana 🧶Ovillo_de_lana 🎮Mando_de_consola ♟️Ficha_de_ajedrez 🧣Bufanda';
+const FOOD='🍎Manzana 🍐Pera 🍊Naranja 🍋Limón 🍌Plátano 🍉Sandía 🍇Uvas 🍓Fresa 🫐Arándanos 🍒Cerezas 🍑Melocotón 🥭Mango 🍍Piña 🥥Coco 🥝Kiwi 🍅Tomate 🍆Berenjena 🥑Aguacate 🥦Brócoli 🥕Zanahoria 🌽Maíz 🌶️Guindilla 🥔Patata 🧄Ajo 🧅Cebolla 🍄Seta 🥜Cacahuetes 🍞Pan 🥐Cruasán 🥖Baguette 🥨Pretzel 🧀Queso 🥚Huevo 🥓Beicon 🥩Chuleta 🍗Muslo_de_pollo 🍔Hamburguesa 🍟Patatas_fritas 🍕Pizza 🌭Perrito_caliente 🥪Sándwich 🌮Taco 🌯Burrito 🥗Ensalada 🍝Espaguetis 🍜Fideos 🍣Sushi 🍤Gamba 🥟Empanadilla 🍦Helado 🍩Rosquilla 🍪Galleta 🎂Tarta 🍫Chocolate 🍿Palomitas 🍯Miel 🥛Leche ☕Café 🍵Té';
 function emojiDeck(id,name,list){
   const cards=list.split(' ').map((t,i)=>{
     const k=t.search(/[A-ZÁÉÍÓÚ]/), c=el('canvas'); c.width=c.height=360;
@@ -670,7 +671,7 @@ function showChosen(){
 let picked=false;
 async function loadDecks(selected){
   memory = (await dbOp('readonly',s=>s.getAll())) || memory;
-  if(!builtin.length) builtin=[emojiDeck('builtin:animales','Animales',ANIMALS), emojiDeck('builtin:oficios','Oficios',JOBS), emojiDeck('builtin:objetos','Objetos',OBJECTS)];
+  if(!builtin.length) builtin=[emojiDeck('builtin:animales','Animales',ANIMALS), emojiDeck('builtin:oficios','Oficios',JOBS), emojiDeck('builtin:objetos','Objetos',OBJECTS), emojiDeck('builtin:comida','Comida',FOOD)];
   fillSelects(selected);
 }
 /* En GitHub Pages busca los archivos Mazo_*.json del repositorio */
