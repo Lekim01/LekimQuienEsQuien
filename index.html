@@ -1252,7 +1252,7 @@ function renderGame(){
     : v.mode==='guess' ? `${who} · 🎯 Va a adivinar`
     : turn ? `${who} · ✋ No respondáis todavía` : who;
   const hasNorms=v.phase==='play' && v.players.some(p=>p.norm);
-  $('bannerSub').textContent=hasNorms&&me?.norm?'📜 Tu norma: '+me.norm:'';
+  $('bannerSub').textContent=hasNorms&&me?.norm?'📜 '+me.norm:'';
   $('banner').classList.toggle('norms',hasNorms);
   $('players').style.setProperty('--n',v.players.length);
   $('board').classList.toggle('guessing',guessing);
@@ -2141,7 +2141,7 @@ loadDecks().then(loadRemote);
       box.style.setProperty('--pc', COLORES[p.color ?? 0].c);
       const inf=box;
       if(inf && p.norm && view.phase==='play'){
-        const n=el('div','normLine'+(p.id===myId?' me':''),''); n.append(el('b','',p.id===myId?'📜 Tu norma: ':'📜 '), p.norm); n.title=p.norm; n.onclick=showNorms; inf.append(n);
+        const n=el('div','normLine'+(p.id===myId?' me':''),''); n.append(el('b','','📜 '), p.norm); n.title=p.norm; n.onclick=showNorms; inf.append(n);
       }
     });
     const porCarta={};
