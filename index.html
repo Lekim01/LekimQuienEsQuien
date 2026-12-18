@@ -1208,16 +1208,13 @@ function buildBoard(){
     const c=deck.cards[i], b=el('button','card'), inner=el('div','inner');
     b.setAttribute('aria-label',c.name);
     inner.append(face(i), el('div','face back','?')); b.append(inner);
-    b.style.touchAction='manipulation';
+    b.oncontextmenu=e=>{ e.preventDefault(); if(!guessing) zoom(i,c.name); };      // clic derecho: zoom al instante
     b.onclick=e=>{
       if(guessing) return confirmGuess(i);
       if(e && e.shiftKey){ send({type:'mark',card:i}); return; }          // Mayús+clic = marcar (como la rueda del ratón)
-      if(b._t){ clearTimeout(b._t); b._t=0; zoom(i,c.name); return; }      // segundo clic: zoom, sin voltear
-      b._t=setTimeout(()=>{ b._t=0;
-        down.has(i)?down.delete(i):down.add(i);
-        b.classList.toggle('down'); play('flip');
-        send({type:'flips',list:[...down]});
-      },230);
+      down.has(i)?down.delete(i):down.add(i);
+      b.classList.toggle('down'); play('flip');
+      send({type:'flips',list:[...down]});
     };
     if(down.has(i)) b.classList.add('down');
     $('board').append(b);
