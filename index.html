@@ -390,6 +390,24 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .box textarea::placeholder{color:#777}
 #options select{width:100%;margin-top:4px;background:#fbf3de;color:#3a2818;border:2px solid #9b7b44;border-radius:8px;padding:.4em}
 .coverRow{margin:6px 0 10px}
+
+/* ---- Normas a la vista, marcas y colores ---- */
+.normLine{margin-top:4px;padding:3px 6px;font-size:.72rem;line-height:1.25;border-radius:6px;background:#0005;border:1px solid #c9a24b88;color:#f0e2c2;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;font-family:Georgia,serif}
+.normLine.me{background:#c9a24b33;border-color:#ffd96a;color:#fff3c4}
+.normLine b{display:inline;font-weight:700;white-space:normal}
+.normChip{display:none}
+.player{border-left:7px solid var(--pc,#7a5a2c)}
+.card.marked{border-radius:10px;z-index:2;animation:marcaLate 1.2s ease-in-out infinite}
+@keyframes marcaLate{50%{filter:brightness(1.15)}}
+.pcol{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #3a2818;margin-right:8px;vertical-align:middle}
+.swatches{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle}
+.sw{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid #3a2818!important;min-width:0}
+.sw.on{outline:3px solid #c9a24b;outline-offset:1px}
+.sw.used{opacity:.25;cursor:not-allowed}
+.player>.normLine{grid-column:1/-1;flex-basis:100%;width:100%}
+#players .player{flex-wrap:wrap}
+#players .player>.normLine{flex:1 0 100%;order:9}
+#players .player>.pinfo{flex:1 1 0}
 </style>
 </head>
 <body>
@@ -514,7 +532,7 @@ function toast(t){ $('toast').textContent=t; $('toast').classList.remove('hidden
 const uid = () => Math.random().toString(36).slice(2,10);
 
 /* ---------- Sonidos (archivos .mp3 junto a index.html) ---------- */
-const SOUNDS={flip:'card-voltear.mp3', click:'ui-click.mp3', win:'Adivinado.mp3', fail:'Fallar.mp3', turn:'tu_turno.mp3'};
+const SOUNDS={flip:'card-voltear.mp3', click:'ui-click.mp3', win:'Adivinado.mp3', reveal:'Revelacion.mp3', fail:'Fallar.mp3', turn:'tu_turno.mp3'};
 const AC=window.AudioContext||window.webkitAudioContext, audio=AC?new AC():null, buffers={};
 if(audio) for(const [k,f] of Object.entries(SOUNDS))
   fetch(f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>audio.decodeAudioData(b)).then(b=>buffers[k]=b).catch(()=>{});
@@ -861,6 +879,7 @@ const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preg
 const shownSecrets=new Set();
 const EMOTES=['Actually1','Asustado1','Asustado2','Asustado3','Asustar1','Asustar2','Avergonzado1','Avergonzado2','Enfado1','Enfado2','Enfado3','Fastidiando1','Llorar1','Llorar2','Mafioso1','Nervioso1','Nose1','Para1','Pensar1','Pensar2','Presumir1','Risa1','Saludar1','Senalar1','Silencio1','Wtf1'];
 let emoRx={};
+const COLORES=[{n:'Blanco',c:'#ffffff'},{n:'Negro',c:'#111111'},{n:'Azul',c:'#3b82f6'},{n:'Rojo',c:'#ef4444'},{n:'Amarillo',c:'#facc15'}];
 const REACTS={yes:['👍','Sí'],no:['👎','No'],idk:['🤷','No sé']};
 let reactions={}, podiumShown=false;
 let turnSeen='', turnEnd=0, lastCode='';
@@ -901,7 +920,7 @@ function accept(conn){
       if(G.deck) sendDeck(conn);
       if(G.phase==='play' && !G.turn) advance(null);
       sync();
-    } else if(pid && ['choose','pass','guess','flips','react','emote'].includes(m.type)) action(pid,m);
+    } else if(pid && ['choose','pass','guess','flips','react','emote','mark','color'].includes(m.type)) action(pid,m);
   });
   const gone=()=>{
     if(!pid || G.conns[pid]!==conn) return;
@@ -971,7 +990,7 @@ function newRound(d){
   const total=G.deck.cards.length, wanted=+$('optCards').value, all=G.deck.cards.map((_,i)=>i);
   G.pick=(wanted && wanted<total) ? shuffle(all).slice(0,Math.max(wanted,need)).sort((a,b)=>a-b) : all;
   const bag=shuffle([...G.pick]);
-  G.players.forEach(p=>{ p.secret=p.on?bag.pop():null; p.done=null; p.down=[]; });
+  G.players.forEach(p=>{ p.secret=p.on?bag.pop():null; p.done=null; p.down=[]; p.mark=null; });
   G.opts={time:+$('optTime').value, norms:$('optNorms').checked};
   dealNorms(d);
   G.winners=0; G.podium=false;
@@ -994,6 +1013,14 @@ function action(pid,m){
     Object.values(G.conns).forEach(c=>c.send({type:'emote', id:pid, e:m.e}));
     return showEmote(pid,m.e);
   }
+  if(m.type==='color'){
+    if(G.phase!=='lobby' || !Number.isInteger(m.c) || !COLORES[m.c] || G.players.some(q=>q!==p && q.on!==false && q.color===m.c)) return;
+    p.color=m.c; sync(); return;
+  }
+  if(m.type==='mark'){
+    if(G.phase!=='play' || !G.pick.includes(m.card)) return;
+    p.mark = p.mark===m.card ? null : m.card; sync(); return;
+  }
   if(m.type==='flips'){
     if(G.phase==='lobby' || !Array.isArray(m.list)) return;
     p.down=[...new Set(m.list)].filter(i=>G.deck.cards[i]); return sync();
@@ -1006,14 +1033,14 @@ function action(pid,m){
   } else if(m.type==='pass'){ if(G.mode!=='ask') return; advance(pid); }
   else if(m.type==='guess'){
     if(G.mode!=='guess' || !G.pick.includes(m.card)) return;
-    finish(p, m.card===p.secret);
+    finish(p, m.card===p.secret, false, m.card);
   }
   sync();
 }
-function finish(p,win,late){
+function finish(p,win,late,guess){
   const pts=win?(G.winners++?1:2):0;   // el primero que acierta se lleva 2
   p.done=win?'won':'lost'; p.score+=pts; p.hearts=(p.hearts||0)+pts;
-  G.ev={uid:uid(), n:++G.evN, name:p.name, id:p.id, card:p.secret, win, late, pts};
+  G.ev={uid:uid(), n:++G.evN, name:p.name, id:p.id, card:p.secret, guess:guess??null, win, late, pts};
   advance(p.id);
 }
 
@@ -1026,12 +1053,17 @@ setInterval(()=>{
 },250);
 
 /* Cada jugador recibe el estado SIN su propia ficha mientras siga jugando */
+function asegurarColores(){
+  G.players.forEach(p=>{ if(p.color==null || G.players.some(q=>q!==p && q.color===p.color && q.on!==false && p.on!==false && G.players.indexOf(q)<G.players.indexOf(p))){
+    p.color=COLORES.findIndex((_,k)=>!G.players.some(q=>q!==p && q.color===k)); if(p.color<0) p.color=0; } });
+}
 function viewFor(id){
+  asegurarColores();
   return {
     tag:G.phase==='lobby'?G.tag:null, phase:G.phase, pick:G.pick||[], turn:G.turn, turnN:G.turnN||0, mode:G.mode||null, deal:Math.max(0,(G.dealUntil||0)-Date.now()), left:G.turnMs?Math.max(0,(G.deadline||0)-Date.now()):0, limit:G.turnMs||0, podium:!!G.podium, norms:!!G.opts.norms, round:G.round, ev:G.ev, deckId:G.deck&&G.deck.id,
     canPass:G.phase==='play' && pending().length>1,
     players:G.players.map(p=>({id:p.id,name:p.name,score:p.score,hearts:p.hearts||0,on:p.on,done:p.done||null,
-      inRound:p.secret!=null, down:p.down||[], norm:p.norm||null,
+      inRound:p.secret!=null, down:p.down||[], norm:p.norm||null, mark:p.mark??null, color:p.color??0,
       secret:(p.id!==id || p.done || G.phase==='over') ? p.secret ?? null : null}))
   };
 }
@@ -1111,6 +1143,14 @@ function apply(v){
       const em=emoRx[p.id], re=reactions[p.id];
       if(em){ const s=el('span','lobbyEmo'); s.append(emoteImg(em.e)); row.append(s); }
       if(re){ row.append(el('span','lobbyEmo',REACTS[re.r][0]+' '+REACTS[re.r][1])); }
+      const colP=COLORES[p.color??0];
+      if(p.id===myId){
+        const sw=el('span','swatches');
+        COLORES.forEach((co,k)=>{ const s=el('button','sw'+(k===p.color?' on':''),''); s.style.background=co.c; s.title=co.n;
+          const usado=v.players.some(q=>q.id!==p.id && q.color===k); if(usado){ s.disabled=true; s.classList.add('used'); }
+          s.onclick=()=>send({type:'color',c:k}); sw.append(s); });
+        row.append(sw);
+      } else { const d=el('span','pcol'); d.style.background=colP.c; d.title=colP.n; row.prepend(d); }
       $('lobbyList').append(row);
     });
     return;
@@ -1168,14 +1208,17 @@ function buildBoard(){
     const c=deck.cards[i], b=el('button','card'), inner=el('div','inner');
     b.setAttribute('aria-label',c.name);
     inner.append(face(i), el('div','face back','?')); b.append(inner);
-    b.onclick=()=>{
-      if(guessing) return confirmGuess(i);
-      down.has(i)?down.delete(i):down.add(i);
-      b.classList.toggle('down'); play('flip');
-      send({type:'flips',list:[...down]});
-    };
-    b.ondblclick=()=>{ if(!guessing) zoom(i,c.name); };
     b.style.touchAction='manipulation';
+    b.onclick=e=>{
+      if(guessing) return confirmGuess(i);
+      if(e && e.shiftKey){ send({type:'mark',card:i}); return; }          // Mayús+clic = marcar (como la rueda del ratón)
+      if(b._t){ clearTimeout(b._t); b._t=0; zoom(i,c.name); return; }      // segundo clic: zoom, sin voltear
+      b._t=setTimeout(()=>{ b._t=0;
+        down.has(i)?down.delete(i):down.add(i);
+        b.classList.toggle('down'); play('flip');
+        send({type:'flips',list:[...down]});
+      },230);
+    };
     if(down.has(i)) b.classList.add('down');
     $('board').append(b);
   });
@@ -1298,6 +1341,14 @@ function confirmGuess(i){
   $('modal').classList.remove('hidden');
 }
 function reveal(ev){
+  if(ev.guess==null || !deck.cards[ev.guess]) return revealSecret(ev);
+  const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='guess1'; box.className='box';
+  const big=el('div','big'), inner=el('div','inner'); inner.append(face(ev.guess)); big.append(inner);
+  box.append(el('h2','',ev.id===myId?'Crees que tu ficha es…':`${ev.name} cree que su ficha es…`), big, el('p','soft','¡Veamos si ha acertado!'));
+  $('modal').classList.remove('hidden'); play('reveal');
+  setTimeout(()=>{ if($('modalBox').dataset.kind==='guess1') revealSecret(ev); },1400);
+}
+function revealSecret(ev){
   const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='reveal'; box.className='box';
   const who=ev.id===myId?'Tu ficha era…':`La ficha de ${ev.name} era…`;
   const big=el('div','big'), inner=el('div','inner spin'); inner.append(face(ev.card), el('div','face back','?')); big.append(inner);
@@ -2081,6 +2132,39 @@ loadDecks().then(loadRemote);
   $('reactBtn').after(eb); eb.onclick = elegir;
   const eb2 = el('button','','😀 Emotes'); eb2.id = 'emoteBtnLobby'; eb2.onclick = elegir;
   $('lobbyLeave').before(eb2);
+})();
+
+/* ============ Normas a la vista, marcas con la rueda y colores de jugador ============ */
+(function(){
+  function pintaExtras(){
+    if(!view || view.phase==='lobby') return;
+    const cajas=[...document.querySelectorAll('#players .player')];
+    view.players.forEach((p,i) => {
+      const box=cajas[i]; if(!box) return;
+      box.style.setProperty('--pc', COLORES[p.color ?? 0].c);
+      const inf=box;
+      if(inf && p.norm && view.phase==='play'){
+        const n=el('div','normLine'+(p.id===myId?' me':''),''); n.append(el('b','',p.id===myId?'📜 Tu norma: ':'📜 '), p.norm); n.title=p.norm; n.onclick=showNorms; inf.append(n);
+      }
+    });
+    const porCarta={};
+    view.players.forEach(p => { if(p.mark!=null && p.inRound) (porCarta[p.mark]=porCarta[p.mark]||[]).push(COLORES[p.color ?? 0].c); });
+    [...$('board').children].forEach((b,k) => {
+      const cs=porCarta[view.pick[k]];
+      if(cs){
+        b.classList.add('marked');
+        b.style.boxShadow=cs.map((c,j)=>`0 0 0 ${3+j*4}px ${c}`).join(',')+`,0 0 20px ${4+cs.length*4}px ${cs[0]}`;
+      } else if(b.classList.contains('marked')){ b.classList.remove('marked'); b.style.boxShadow=''; }
+    });
+  }
+  const _rg=renderGame;
+  renderGame=function(){ const r=_rg.apply(this,arguments); try{ pintaExtras(); }catch(e){ console.error(e); } return r; };
+  $('board').addEventListener('mousedown',e => { if(e.button===1) e.preventDefault(); });   // evita el scroll automático de la rueda
+  $('board').addEventListener('auxclick',e => {
+    if(e.button!==1) return; e.preventDefault();
+    const b=e.target.closest('.card'); if(!b || !view || view.phase!=='play') return;
+    send({type:'mark', card:view.pick[[...$('board').children].indexOf(b)]});
+  });
 })();
 </script>
 </body>
