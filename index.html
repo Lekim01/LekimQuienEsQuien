@@ -421,6 +421,8 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .box.duo .col h3{font-family:Georgia,serif;color:#3a2818;margin:0;font-size:1rem}
 .box.duo .big{width:min(200px,100%,34vh)}
 .box.duo .col .soft{font-size:.85rem;color:#6b5233;margin:0}
+.box.duo .big .inner.espera{transform:rotateY(180deg)}
+.box.duo .big .inner.spin{animation:spin 1s ease forwards}
 </style>
 </head>
 <body>
@@ -1360,7 +1362,7 @@ function reveal(ev){
   if(hay){ const inn=el('div','inner'); inn.append(face(ev.guess)); bigI.append(inn); }
   else { const inn=el('div','inner'); inn.append(el('div','face back','⏱')); bigI.append(inn); }
   izq.append(el('h3','',mine?'Elegiste…':`${ev.name} eligió a…`), bigI, el('p','soft',hay?' ':'No eligió a tiempo'));
-  const bigD=el('div','big'), inD=el('div','inner'); inD.append(face(ev.card), el('div','face back','?')); bigD.append(inD);
+  const bigD=el('div','big'), inD=el('div','inner espera'); inD.append(face(ev.card), el('div','face back','?')); bigD.append(inD);
   der.append(el('h3','',mine?'Tu ficha era…':`Su ficha era…`), bigD, el('p','soft',' '));
   const cols=el('div','cols'); cols.append(izq, der);
   const plus=el('div',ev.win?'':'bad',ev.win?`+${ev.pts}`:'✖'); plus.id='plus'; if(ev.win) plus.append(heart());
@@ -1370,7 +1372,7 @@ function reveal(ev){
   if(deck.cards[ev.card].info) box.append(el('p','info',deck.cards[ev.card].info));
   box.append(ok);
   $('modal').classList.remove('hidden'); play('reveal');
-  setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal' || $('modalBox')!==box) return; inD.classList.add('spin'); },1000);
+  setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal' || $('modalBox')!==box) return; inD.classList.add('spin'); inD.classList.remove('espera'); },1000);
   setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal') return; plus.classList.add('show'); msg.textContent=ev.win?(ev.pts>1?'¡El primero en acertar!':'¡Adivinado!'):ev.late?'Se acabó el tiempo':'Ha fallado'; play(ev.win?'win':'fail'); },2050);
 }
 $('passBtn').onclick=()=>send(view.mode==='ask'?{type:'pass'}:{type:'choose',mode:'ask'});
