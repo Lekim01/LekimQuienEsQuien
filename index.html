@@ -443,6 +443,11 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 #lobby .code{font-size:clamp(1.3rem,5vw,2.2rem);letter-spacing:.08em;word-break:break-all}
 #roomPass{background:#fbf3de;color:#3a2818;border:3px solid #4a2c18;border-radius:10px;padding:.7em .9em;box-shadow:inset 0 0 0 2px #c9a24b}
 #roomPass::placeholder{color:#9a8560}
+.box input:not([type=checkbox]):not([type=range]):not([type=file]){background:#fff;color:#000;border:2px solid #9b7b44;border-radius:8px}
+.box input::placeholder{color:#777}
+#tagSel option{background:#3a2212;color:#f0e2c2;font-family:Georgia,serif}
+#tagSel{font-size:1rem;font-weight:700;color:#f0e2c2;cursor:pointer}
+#tagSel:focus{outline:2px solid #ffd96a}
 </style>
 </head>
 <body>
@@ -814,9 +819,9 @@ const closeBox=()=>$('modal').classList.add('hidden');
 function editInfo(c){
   const box=openBox('info'), t=el('textarea'), ok=el('button','primary','Aceptar');
   t.rows=5; t.maxLength=400; t.value=c.info||''; t.placeholder='Quién es, qué hace en la historia…';
-  const tg=el('input'); tg.maxLength=120; tg.value=(c.tags||[]).join(', '); tg.placeholder='Etiquetas separadas por comas (p. ej. gafas, sombrero)'; tg.style.cssText='width:100%;margin-top:8px';
+  const tg=el('input'); tg.maxLength=800; tg.value=(c.tags||[]).join(', '); tg.placeholder='Etiquetas separadas por comas, hasta 50 (p. ej. gafas, sombrero)'; tg.style.cssText='width:100%;margin-top:8px';
   ok.onclick=()=>{ c.info=t.value.trim(); if(!c.info) delete c.info;
-    const ts=[...new Set(tg.value.split(',').map(x=>x.trim().slice(0,24)).filter(Boolean))].slice(0,8); if(ts.length) c.tags=ts; else delete c.tags;
+    const ts=[...new Set(tg.value.split(',').map(x=>x.trim().slice(0,24)).filter(Boolean))].slice(0,50); if(ts.length) c.tags=ts; else delete c.tags;
     closeBox(); renderEditor(); };
   box.append(el('h2','',c.name), t, el('p','soft','🏷 Etiquetas (para localizar fichas en la partida):'), tg, ok);
 }
