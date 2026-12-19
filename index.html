@@ -448,6 +448,7 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 #tagSel option{background:#3a2212;color:#f0e2c2;font-family:Georgia,serif}
 #tagSel{font-size:1rem;font-weight:700;color:#f0e2c2;cursor:pointer}
 #tagSel:focus{outline:2px solid #ffd96a}
+.infoImg{display:block;margin:0 auto 8px;max-width:100%;max-height:min(190px,28vh);object-fit:contain;border-radius:10px;border:2px solid #9b7b44;box-shadow:0 3px 8px #0005;background:#fff}
 </style>
 </head>
 <body>
@@ -823,7 +824,8 @@ function editInfo(c){
   ok.onclick=()=>{ c.info=t.value.trim(); if(!c.info) delete c.info;
     const ts=[...new Set(tg.value.split(',').map(x=>x.trim().slice(0,24)).filter(Boolean))].slice(0,50); if(ts.length) c.tags=ts; else delete c.tags;
     closeBox(); renderEditor(); };
-  box.append(el('h2','',c.name), t, el('p','soft','🏷 Etiquetas (para localizar fichas en la partida):'), tg, ok);
+  const im=el('img','infoImg'); im.src=c.img; im.alt=c.name; im.draggable=false;
+  box.append(im, el('h2','',c.name), t, el('p','soft','🏷 Etiquetas (para localizar fichas en la partida):'), tg, ok);
 }
 function moveCard(from,to){
   if(from===to || to<0 || to>=draft.cards.length) return;
