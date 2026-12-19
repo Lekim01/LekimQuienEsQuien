@@ -428,6 +428,7 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 #gear{background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;color:#f0e2c2;border-radius:10px;box-shadow:0 3px 8px #0007;font-size:1.3rem;line-height:1}
 #gear:hover{background:linear-gradient(#6b4528,#4a2c18)}
 .box button:disabled{opacity:.45;cursor:not-allowed}
+#actions #undoBtn{flex:0 0 auto;font-size:1.3rem;padding:.3em .8em}
 </style>
 </head>
 <body>
@@ -678,7 +679,7 @@ async function getDeck(id){
   if(!d || d.cards) return d;
   if(!loading[d.id]) loading[d.id]=fetch(encodeURIComponent(d.file)).then(r=>r.json()).then(j=>{
     if(!validCards(j)) throw 0;
-    d.cards=j.cards; d.norms=String(j.norms||'');
+    d.cards=j.cards; d.norms=String(j.norms||''); d.coverImg=(typeof j.coverImg==='string'&&j.coverImg.startsWith('data:image/'))?j.coverImg:undefined;
     if(j.name && j.name!=='Mi baraja') d.name=String(j.name).slice(0,30);
     fillSelects(); return d;
   }).catch(()=>{ delete loading[d.id]; toast('No se pudo cargar el mazo '+d.file); });
@@ -2211,6 +2212,41 @@ function corazonColor(k){
   new ResizeObserver(alinear).observe(top);
   addEventListener('resize',alinear);
   const _rg2=renderGame; renderGame=function(){ const r=_rg2.apply(this,arguments); alinear(); return r; };
+})();
+
+/* ============ Deshacer / rehacer fichas ocultadas (Ctrl+Z / Ctrl+Y) ============ */
+(function(){
+  let prev=new Set(), pila=[], rehacer=[], ronda=null, interno=false;
+  const _send=send;
+  send=function(m){
+    if(m && m.type==='flips' && !interno){
+      const nuevo=new Set(m.list);
+      [...nuevo].filter(i=>!prev.has(i)).forEach(i=>pila.push({i,abajo:true}));
+      [...prev].filter(i=>!nuevo.has(i)).forEach(i=>pila.push({i,abajo:false}));
+      if(pila.length>300) pila=pila.slice(-300);
+      rehacer=[]; prev=nuevo;
+    }
+    return _send.apply(this,arguments);
+  };
+  function aplicar(e,haciaAbajo){
+    haciaAbajo ? down.add(e.i) : down.delete(e.i);
+    const k=view.pick.indexOf(e.i), b=$('board').children[k]; if(b) b.classList.toggle('down',haciaAbajo);
+    prev=new Set(down); play('flip');
+    interno=true; try{ send({type:'flips',list:[...down]}); } finally{ interno=false; }
+  }
+  function deshacer(){ if(!view||view.phase!=='play') return; const e=pila.pop(); if(!e) return toast('Nada que deshacer'); rehacer.push(e); aplicar(e,!e.abajo); }
+  function rehaz(){ if(!view||view.phase!=='play') return; const e=rehacer.pop(); if(!e) return toast('Nada que rehacer'); pila.push(e); aplicar(e,e.abajo); }
+  const _rg3=renderGame;
+  renderGame=function(){ if(view && view.round!==ronda){ ronda=view.round; pila=[]; rehacer=[]; prev=new Set(down); } return _rg3.apply(this,arguments); };
+  document.addEventListener('keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey) || $('game').classList.contains('hidden') || !$('modal').classList.contains('hidden')) return;
+    if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')) return;
+    const k=e.key.toLowerCase();
+    if(k==='z' && !e.shiftKey){ e.preventDefault(); deshacer(); }
+    else if(k==='y' || (k==='z' && e.shiftKey)){ e.preventDefault(); rehaz(); }
+  });
+  const ub=el('button','','↶'); ub.id='undoBtn'; ub.title='Deshacer (Ctrl+Z) · Rehacer: Ctrl+Y'; ub.setAttribute('aria-label','Deshacer');
+  ub.onclick=deshacer; $('emoteBtn').after(ub);
 })();
 </script>
 </body>
