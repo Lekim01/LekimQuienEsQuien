@@ -461,6 +461,7 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .box.infoWide .row input{flex:1;min-width:0}
 .tagAviso{color:#8a3a1a!important;min-height:1.2em;margin:4px 0 0}
 @media (max-width:640px){.box.infoWide .infoCols{flex-direction:column}.tagList{height:150px}}
+.bubble.quieto,.bubble.quieto img{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -1377,9 +1378,9 @@ function renderGame(){
       const chip=el('button','normChip','📜'); chip.title='Ver normas'; chip.onclick=showNorms; box.append(chip);
     }
     const em=emoRx[p.id];
-    if(em){ const bub=el('div','bubble emote'); bub.append(emoteImg(em.e)); box.append(bub); }
+    if(em){ const bub=el('div','bubble emote'+(em.visto?' quieto':'')); em.visto=true; bub.append(em.nodo||(em.nodo=emoteImg(em.e))); box.append(bub); }
     const re=reactions[p.id];
-    if(re){ const bub=el('div','bubble'); bub.append(el('big','',REACTS[re.r][0]), REACTS[re.r][1]); box.append(bub); }
+    if(re){ const bub=el('div','bubble'+(re.visto?' quieto':'')); re.visto=true; bub.append(el('big','',REACTS[re.r][0]), REACTS[re.r][1]); box.append(bub); }
     box.append(mini,info); $('players').append(box);
   });
   const over=v.phase==='over';
