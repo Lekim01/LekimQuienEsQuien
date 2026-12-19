@@ -423,6 +423,11 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .box.duo .col .soft{font-size:.85rem;color:#6b5233;margin:0}
 .box.duo .big .inner.espera{transform:rotateY(180deg)}
 .box.duo .big .inner.spin{animation:spin 1s ease forwards}
+
+#podiumBtn,#restartBtn{display:none!important}
+#gear{background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;color:#f0e2c2;border-radius:10px;box-shadow:0 3px 8px #0007;font-size:1.3rem;line-height:1}
+#gear:hover{background:linear-gradient(#6b4528,#4a2c18)}
+.box button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -891,7 +896,7 @@ let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, cod
 const DEAL_MS=2500;
 const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preguntar por los ojos','No puedes decir «hombre» ni «mujer»',
   'No puedes preguntar por la ropa','Tu pregunta debe rimar','Pregunta como si fueras un personaje de la historia','No puedes preguntar por la edad','Tu pregunta solo puede tener 5 palabras'];
-let boardCols=0;
+let boardCols=0, revealHold=null;
 const shownSecrets=new Set();
 const EMOTES=['Actually1','Asustado1','Asustado2','Asustado3','Asustar1','Asustar2','Avergonzado1','Avergonzado2','Enfado1','Enfado2','Enfado3','Fastidiando1','Llorar1','Llorar2','Mafioso1','Nervioso1','Nose1','Para1','Pensar1','Pensar2','Presumir1','Risa1','Saludar1','Senalar1','Silencio1','Wtf1'];
 let emoRx={};
@@ -1185,6 +1190,7 @@ function apply(v){
     if($('modalBox').dataset.kind==='confirm') $('modal').classList.add('hidden');
     if(key && v.turn===myId) splashTimer=setTimeout(()=>{ $('splash').append(el('div','','¡Tu turno!')); play('turn'); }, v.deal);
   }
+  if(v.ev && v.ev.n>lastEvent && deck && deck.cards[v.ev.card]) revealHold=v.ev.id;      // no enseñar su ficha en el panel hasta revelarla
   show('game'); renderGame(); fit();
   if(newRound && v.phase==='play' && v.deal>800){ deal(); renderGame(); }
   if(v.ev) award(v.ev);
@@ -1277,7 +1283,7 @@ function renderGame(){
   v.players.forEach((p,i)=>{
     const box=el('div','player'+(p.id===v.turn?' turn':'')+(p.on?'':' off'));
     const mini=el('div','mini');
-    const c=p.secret!=null?deck.cards[p.secret]:null;
+    const c=(p.secret!=null && p.id!==revealHold)?deck.cards[p.secret]:null;
     if(c){ mini.append(face(p.secret)); mini.onclick=()=>zoom(p.secret,p.name);
       const modoSec=profile.secretMode||'always', claveSec=v.round+':'+p.id;
       if(modoSec!=='always' && p.id!==myId && !p.done && v.phase!=='over'){
@@ -1295,7 +1301,7 @@ function renderGame(){
       view.pick.forEach(k=>map.append(el('i',off.has(k)?'off':'')));
       info.append(map, el('span','soft',`Quedan ${n-off.size}`));
     }
-    info.append(el('span','soft',`${p.score} ${p.score===1?'pt':'pts'} ${p.done==='won'?'✅':p.done==='lost'?'❌':''}${p.on?'':' · desconectado'}`));
+    info.append(el('span','soft',`${p.score} ${p.score===1?'pt':'pts'} ${revealHold===p.id?'':p.done==='won'?'✅':p.done==='lost'?'❌':''}${p.on?'':' · desconectado'}`));
     if(p.norm && p.id!==myId){
       const chip=el('button','normChip','📜'); chip.title='Ver normas'; chip.onclick=showNorms; box.append(chip);
     }
@@ -1367,12 +1373,13 @@ function reveal(ev){
   const cols=el('div','cols'); cols.append(izq, der);
   const plus=el('div',ev.win?'':'bad',ev.win?`+${ev.pts}`:'✖'); plus.id='plus'; if(ev.win) plus.append(heart());
   const msg=el('p','',' '), ok=el('button','','Continuar');
-  ok.onclick=()=>$('modal').classList.add('hidden');
+  ok.onclick=()=>$('modal').classList.add('hidden'); ok.disabled=true;
   box.append(el('h2','',mine?'Tu respuesta':`Respuesta de ${ev.name}`), cols, plus, msg);
   if(deck.cards[ev.card].info) box.append(el('p','info',deck.cards[ev.card].info));
   box.append(ok);
   $('modal').classList.remove('hidden'); play('reveal');
   setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal' || $('modalBox')!==box) return; inD.classList.add('spin'); inD.classList.remove('espera'); },1000);
+  setTimeout(()=>{ revealHold=null; ok.disabled=false; if(view) renderGame(); },2050);
   setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal') return; plus.classList.add('show'); msg.textContent=ev.win?(ev.pts>1?'¡El primero en acertar!':'¡Adivinado!'):ev.late?'Se acabó el tiempo':'Ha fallado'; play(ev.win?'win':'fail'); },2050);
 }
 $('passBtn').onclick=()=>send(view.mode==='ask'?{type:'pass'}:{type:'choose',mode:'ask'});
@@ -2189,6 +2196,21 @@ function corazonColor(k){
     const b=e.target.closest('.card'); if(!b || !view || view.phase!=='play') return;
     send({type:'mark', card:view.pick[[...$('board').children].indexOf(b)]});
   });
+})();
+
+/* El botón de opciones se alinea con la barra del banner (mismo alto, cuadrado) sin cambiar de sitio */
+(function(){
+  const gear=$('gear'), banner=$('banner'), top=$('top');
+  function alinear(){
+    const r=banner.getBoundingClientRect();
+    if(!r.height || $('game').classList.contains('hidden')){ gear.style.cssText=''; top.style.paddingRight=''; return; }
+    gear.style.top=r.top+'px'; gear.style.width=gear.style.height=r.height+'px'; gear.style.right='8px';
+    top.style.paddingRight=(r.height+16)+'px';
+  }
+  new ResizeObserver(alinear).observe(banner);
+  new ResizeObserver(alinear).observe(top);
+  addEventListener('resize',alinear);
+  const _rg2=renderGame; renderGame=function(){ const r=_rg2.apply(this,arguments); alinear(); return r; };
 })();
 </script>
 </body>
