@@ -408,6 +408,19 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 #players .player{flex-wrap:wrap}
 #players .player>.normLine{flex:1 0 100%;order:9}
 #players .player>.pinfo{flex:1 1 0}
+
+/* ---- Marca = corazón pixel art del color del jugador ---- */
+.card .marks{position:absolute;left:0;right:0;top:6%;display:flex;justify-content:center;gap:2%;pointer-events:none;z-index:4}
+.card .markHeart{width:34%;max-width:70px;image-rendering:pixelated;filter:drop-shadow(0 2px 3px #000b);animation:marcaSalta 1s ease-in-out infinite}
+@keyframes marcaSalta{50%{transform:translateY(-5px) scale(1.06)}}
+.card.marked{animation:none}
+/* ---- Modal de adivinar: elegida a la izquierda, ficha secreta a la derecha ---- */
+.box.duo{width:min(560px,100%)}
+.box.duo .cols{display:flex;gap:14px;justify-content:center;align-items:flex-start}
+.box.duo .col{flex:1 1 0;min-width:0;text-align:center}
+.box.duo .col h3{font-family:Georgia,serif;color:#3a2818;margin:0;font-size:1rem}
+.box.duo .big{width:min(200px,100%,34vh)}
+.box.duo .col .soft{font-size:.85rem;color:#6b5233;margin:0}
 </style>
 </head>
 <body>
@@ -876,6 +889,7 @@ let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, cod
 const DEAL_MS=2500;
 const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preguntar por los ojos','No puedes decir «hombre» ni «mujer»',
   'No puedes preguntar por la ropa','Tu pregunta debe rimar','Pregunta como si fueras un personaje de la historia','No puedes preguntar por la edad','Tu pregunta solo puede tener 5 palabras'];
+let boardCols=0;
 const shownSecrets=new Set();
 const EMOTES=['Actually1','Asustado1','Asustado2','Asustado3','Asustar1','Asustar2','Avergonzado1','Avergonzado2','Enfado1','Enfado2','Enfado3','Fastidiando1','Llorar1','Llorar2','Mafioso1','Nervioso1','Nose1','Para1','Pensar1','Pensar2','Presumir1','Risa1','Saludar1','Senalar1','Silencio1','Wtf1'];
 let emoRx={};
@@ -1236,6 +1250,7 @@ function fit(){
   b.style.gridTemplateColumns=`repeat(${c},${w}px)`;
   b.style.gridAutoRows=w+'px';
   b.style.setProperty('--fs',Math.max(8,Math.min(18,w/7.5))+'px');
+  boardCols=c; document.querySelectorAll('.map').forEach(m=>m.style.gridTemplateColumns=`repeat(${c},1fr)`);
 }
 new ResizeObserver(()=>fit()).observe($('boardWrap'));
 
@@ -1274,7 +1289,7 @@ function renderGame(){
     if(!c && !p.inRound) info.append(el('span','','Próxima ronda'));
     if(p.inRound){
       const off=new Set(p.id===myId?down:p.down), n=view.pick.length, map=el('div','map');
-      map.style.gridTemplateColumns=`repeat(${Math.ceil(Math.sqrt(n*1.4))},1fr)`;
+      map.style.gridTemplateColumns=`repeat(${boardCols||Math.ceil(Math.sqrt(n*1.4))},1fr)`;
       view.pick.forEach(k=>map.append(el('i',off.has(k)?'off':'')));
       info.append(map, el('span','soft',`Quedan ${n-off.size}`));
     }
@@ -1338,27 +1353,26 @@ function confirmGuess(i){
   $('modal').classList.remove('hidden');
 }
 function reveal(ev){
-  if(ev.guess==null || !deck.cards[ev.guess]) return revealSecret(ev);
-  const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='guess1'; box.className='box';
-  const big=el('div','big'), inner=el('div','inner'); inner.append(face(ev.guess)); big.append(inner);
-  box.append(el('h2','',ev.id===myId?'Crees que tu ficha es…':`${ev.name} cree que su ficha es…`), big, el('p','soft','¡Veamos si ha acertado!'));
-  $('modal').classList.remove('hidden'); play('reveal');
-  setTimeout(()=>{ if($('modalBox').dataset.kind==='guess1') revealSecret(ev); },1400);
-}
-function revealSecret(ev){
-  const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='reveal'; box.className='box';
-  const who=ev.id===myId?'Tu ficha era…':`La ficha de ${ev.name} era…`;
-  const big=el('div','big'), inner=el('div','inner spin'); inner.append(face(ev.card), el('div','face back','?')); big.append(inner);
+  const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='reveal'; box.className='box duo';
+  const mine=ev.id===myId, hay=ev.guess!=null && deck.cards[ev.guess];
+  const izq=el('div','col'), der=el('div','col');
+  const bigI=el('div','big');
+  if(hay){ const inn=el('div','inner'); inn.append(face(ev.guess)); bigI.append(inn); }
+  else { const inn=el('div','inner'); inn.append(el('div','face back','⏱')); bigI.append(inn); }
+  izq.append(el('h3','',mine?'Elegiste…':`${ev.name} eligió a…`), bigI, el('p','soft',hay?' ':'No eligió a tiempo'));
+  const bigD=el('div','big'), inD=el('div','inner'); inD.append(face(ev.card), el('div','face back','?')); bigD.append(inD);
+  der.append(el('h3','',mine?'Tu ficha era…':`Su ficha era…`), bigD, el('p','soft',' '));
+  const cols=el('div','cols'); cols.append(izq, der);
   const plus=el('div',ev.win?'':'bad',ev.win?`+${ev.pts}`:'✖'); plus.id='plus'; if(ev.win) plus.append(heart());
   const msg=el('p','',' '), ok=el('button','','Continuar');
   ok.onclick=()=>$('modal').classList.add('hidden');
-  box.append(el('h2','',who), big, plus, msg);
+  box.append(el('h2','',mine?'Tu respuesta':`Respuesta de ${ev.name}`), cols, plus, msg);
   if(deck.cards[ev.card].info) box.append(el('p','info',deck.cards[ev.card].info));
   box.append(ok);
-  $('modal').classList.remove('hidden');
-  setTimeout(()=>{ plus.classList.add('show'); msg.textContent=ev.win?(ev.pts>1?'¡El primero en acertar!':'¡Adivinado!'):ev.late?'Se acabó el tiempo':'Ha fallado'; play(ev.win?'win':'fail'); },1050);
+  $('modal').classList.remove('hidden'); play('reveal');
+  setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal' || $('modalBox')!==box) return; inD.classList.add('spin'); },1000);
+  setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal') return; plus.classList.add('show'); msg.textContent=ev.win?(ev.pts>1?'¡El primero en acertar!':'¡Adivinado!'):ev.late?'Se acabó el tiempo':'Ha fallado'; play(ev.win?'win':'fail'); },2050);
 }
-
 $('passBtn').onclick=()=>send(view.mode==='ask'?{type:'pass'}:{type:'choose',mode:'ask'});
 $('guessBtn').onclick=()=>{
   const box=$('modalBox'); box.innerHTML=''; box.dataset.kind='confirm'; box.className='box';
@@ -2132,6 +2146,18 @@ loadDecks().then(loadRemote);
 })();
 
 /* ============ Normas a la vista, marcas con la rueda y colores de jugador ============ */
+/* Corazón de Reki en pixel art del color de cada jugador (el negro se hace gris para que se vean los ojos) */
+const _corazones={};
+function corazonColor(k){
+  if(_corazones[k]) return _corazones[k].cloneNode();
+  const col=COLORES[k].c, mezcla=(c,t)=>{ const n=parseInt(c.slice(1),16); return '#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*(1-t)+255*t).toString(16).padStart(2,'0')).join(''); };
+  const cuerpo = k===1 ? '#6e6e6e' : col, mejilla = k===1 ? '#a88' : k===0 ? '#e8a4a4' : mezcla(col,.55);
+  const P={H:cuerpo,K:'#141214',P:mejilla}, B='#3a2a3e';
+  const c=document.createElement('canvas'); c.width=15; c.height=14; const x=c.getContext('2d');
+  CORAZON_REKI.forEach((f,j)=>[...f].forEach((ch,i)=>{ if(ch!=='.'){ x.fillStyle=B; [[0,1],[2,1],[1,0],[1,2]].forEach(([a,b])=>x.fillRect(i+a,j+b,1,1)); } }));
+  CORAZON_REKI.forEach((f,j)=>[...f].forEach((ch,i)=>{ if(P[ch]){ x.fillStyle=P[ch]; x.fillRect(i+1,j+1,1,1); } }));
+  const im=el('img','markHeart'); im.src=c.toDataURL(); im.alt=''; im.draggable=false; _corazones[k]=im; return im.cloneNode();
+}
 (function(){
   function pintaExtras(){
     if(!view || view.phase==='lobby') return;
@@ -2145,13 +2171,12 @@ loadDecks().then(loadRemote);
       }
     });
     const porCarta={};
-    view.players.forEach(p => { if(p.mark!=null && p.inRound) (porCarta[p.mark]=porCarta[p.mark]||[]).push(COLORES[p.color ?? 0].c); });
+    view.players.forEach(p => { if(p.mark!=null && p.inRound) (porCarta[p.mark]=porCarta[p.mark]||[]).push(p.color ?? 0); });
     [...$('board').children].forEach((b,k) => {
-      const cs=porCarta[view.pick[k]];
-      if(cs){
-        b.classList.add('marked');
-        b.style.boxShadow=cs.map((c,j)=>`0 0 0 ${3+j*4}px ${c}`).join(',')+`,0 0 20px ${4+cs.length*4}px ${cs[0]}`;
-      } else if(b.classList.contains('marked')){ b.classList.remove('marked'); b.style.boxShadow=''; }
+      const cs=porCarta[view.pick[k]], clave=cs ? cs.join() : '';
+      if((b.dataset.marks||'')===clave) return;
+      b.dataset.marks=clave; b.querySelector('.marks')?.remove(); b.classList.toggle('marked', !!cs);
+      if(cs){ const m=el('div','marks'); cs.forEach(c => m.append(corazonColor(c))); b.append(m); }
     });
   }
   const _rg=renderGame;
