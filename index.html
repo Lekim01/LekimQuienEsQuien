@@ -429,6 +429,20 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 #gear:hover{background:linear-gradient(#6b4528,#4a2c18)}
 .box button:disabled{opacity:.45;cursor:not-allowed}
 #actions #undoBtn{flex:0 0 auto;font-size:1.3rem;padding:.3em .8em}
+
+/* ---- Ver el tablero de otro jugador / etiquetas ---- */
+#boardWrap{position:relative}
+#watchBar{position:absolute;top:8px;left:50%;translate:-50% 0;z-index:6;display:flex;align-items:center;gap:10px;padding:5px 12px;background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;border-radius:20px;color:#f0e2c2;font-family:Georgia,serif;font-size:.85rem;box-shadow:0 3px 10px #000a;white-space:nowrap}
+#watchBar button{padding:.15em .7em;background:#e8d6aa;color:#3a2818;border:1px solid #9b7b44;border-radius:12px}
+#boardWrap.spectate{box-shadow:inset 0 0 0 3px #3b82f6,inset 0 0 30px #000a}
+#boardWrap.spectate .card{cursor:default}
+.player.watched{box-shadow:0 0 0 3px #3b82f6,0 0 16px #3b82f688}
+#tagSel{flex:0 1 auto;max-width:180px;background:linear-gradient(#5a3820,#3a2212);color:#f0e2c2;border:2px solid #c9a24b;border-radius:10px;font-family:Georgia,serif;padding:.3em .5em}
+.card.tagDim{opacity:.25;filter:grayscale(.6)}
+.card.tagHit .front{box-shadow:0 0 0 3px #ffd96a,0 0 16px 4px #ffd96a99}
+#lobby .code{font-size:clamp(1.3rem,5vw,2.2rem);letter-spacing:.08em;word-break:break-all}
+#roomPass{background:#fbf3de;color:#3a2818;border:3px solid #4a2c18;border-radius:10px;padding:.7em .9em;box-shadow:inset 0 0 0 2px #c9a24b}
+#roomPass::placeholder{color:#9a8560}
 </style>
 </head>
 <body>
@@ -443,10 +457,11 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
   <div class="panel hoja">
     <h2>Unirte a una partida</h2>
     <div class="row">
-      <input id="joinCode" maxlength="5" placeholder="Código de sala" autocapitalize="characters">
+      <input id="joinCode" maxlength="24" placeholder="Contraseña de la sala" autocomplete="off">
       <button class="primary" id="joinBtn">Entrar</button>
     </div>
   </div>
+  <input id="roomPass" class="hoja-in" maxlength="24" placeholder="Contraseña de tu sala (vacío = una al azar)" autocomplete="off" style="display:block;width:100%;margin-bottom:8px">
   <button class="primary" id="hostBtn">Crear sala</button>
   <p id="chosen"></p>
   <button id="openBook">📖 Barajas</button>
@@ -489,9 +504,9 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 
 <section id="lobby" class="screen hidden">
   <div class="panel hoja">
-    <p class="soft" style="text-align:center">Código de sala</p>
+    <p class="soft" style="text-align:center">Contraseña de la sala</p>
     <div class="code" id="roomCode"></div>
-    <button id="copyCode" style="display:block;margin:8px auto">Copiar código</button>
+    <button id="copyCode" style="display:block;margin:8px auto">Copiar contraseña</button>
   </div>
   <div id="lobbyTag" class="deckTag" style="margin-bottom:14px"></div>
   <div class="panel hoja"><h2>Jugadores</h2><div id="lobbyList"></div></div>
@@ -786,7 +801,7 @@ function renderEditor(){
     left.title='Mover antes'; right.title='Mover después';
     left.disabled=i===0; right.disabled=i===draft.cards.length-1;
     left.onclick=()=>moveCard(i,i-1); right.onclick=()=>moveCard(i,i+1);
-    const note=el('button',c.info?'has':'','📝'); note.title='Descripción (opcional)';
+    const note=el('button',(c.info||(c.tags&&c.tags.length))?'has':'','📝'); note.title='Descripción (opcional)';
     note.onclick=()=>editInfo(c);
     nav.append(left,el('span','soft',String(i+1)),note,right);
     d.append(img,inp,star,del,nav); $('editor').append(d);
@@ -799,8 +814,11 @@ const closeBox=()=>$('modal').classList.add('hidden');
 function editInfo(c){
   const box=openBox('info'), t=el('textarea'), ok=el('button','primary','Aceptar');
   t.rows=5; t.maxLength=400; t.value=c.info||''; t.placeholder='Quién es, qué hace en la historia…';
-  ok.onclick=()=>{ c.info=t.value.trim(); if(!c.info) delete c.info; closeBox(); renderEditor(); };
-  box.append(el('h2','',c.name), t, ok);
+  const tg=el('input'); tg.maxLength=120; tg.value=(c.tags||[]).join(', '); tg.placeholder='Etiquetas separadas por comas (p. ej. gafas, sombrero)'; tg.style.cssText='width:100%;margin-top:8px';
+  ok.onclick=()=>{ c.info=t.value.trim(); if(!c.info) delete c.info;
+    const ts=[...new Set(tg.value.split(',').map(x=>x.trim().slice(0,24)).filter(Boolean))].slice(0,8); if(ts.length) c.tags=ts; else delete c.tags;
+    closeBox(); renderEditor(); };
+  box.append(el('h2','',c.name), t, el('p','soft','🏷 Etiquetas (para localizar fichas en la partida):'), tg, ok);
 }
 function moveCard(from,to){
   if(from===to || to<0 || to>=draft.cards.length) return;
@@ -897,11 +915,17 @@ let down=new Set(), guessing=false, lastEvent=0, roundSeen=0, incoming=null, cod
 const DEAL_MS=2500;
 const DEFAULT_NORMS=['No puedes preguntar por el color del pelo','No puedes preguntar por los ojos','No puedes decir «hombre» ni «mujer»',
   'No puedes preguntar por la ropa','Tu pregunta debe rimar','Pregunta como si fueras un personaje de la historia','No puedes preguntar por la edad','Tu pregunta solo puede tener 5 palabras'];
-let boardCols=0, revealHold=null;
+let boardCols=0, revealHold=null, watching=null;
 const shownSecrets=new Set();
 const EMOTES=['Actually1','Asustado1','Asustado2','Asustado3','Asustar1','Asustar2','Avergonzado1','Avergonzado2','Enfado1','Enfado2','Enfado3','Fastidiando1','Llorar1','Llorar2','Mafioso1','Nervioso1','Nose1','Para1','Pensar1','Pensar2','Presumir1','Risa1','Saludar1','Senalar1','Silencio1','Wtf1'];
 let emoRx={};
 const COLORES=[{n:'Blanco',c:'#ffffff'},{n:'Negro',c:'#111111'},{n:'Azul',c:'#3b82f6'},{n:'Rojo',c:'#ef4444'},{n:'Amarillo',c:'#facc15'}];
+/* La contraseña se convierte en un identificador de sala (sin distinguir mayúsculas ni tildes) */
+async function roomId(texto){
+  const n=texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('qeq|'+n));
+  return PREFIX+'p'+[...new Uint8Array(buf)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
 const REACTS={yes:['👍','Sí'],no:['👎','No'],idk:['🤷','No sé']};
 let reactions={}, podiumShown=false;
 let turnSeen='', turnEnd=0, lastCode='';
@@ -912,14 +936,16 @@ function getToken(){
   catch(e){ return window._tk||(window._tk=uid()); }
 }
 
-$('hostBtn').onclick=()=>{
+$('hostBtn').onclick=async()=>{
   const name=myName(); if(!name) return;
   if(!allDecks().length) return toast('Primero crea una baraja');
   if(typeof Peer==='undefined') return toast('No se ha podido cargar la conexión. Revisa internet y recarga.');
   $('hostBtn').disabled=true;
   const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  code=Array.from({length:5},()=>abc[Math.random()*abc.length|0]).join('');
-  peer=new Peer(PREFIX+code);
+  const pw=$('roomPass').value.trim().replace(/\s+/g,' ');
+  if(pw && pw.length<3){ $('hostBtn').disabled=false; return toast('La contraseña debe tener al menos 3 caracteres'); }
+  code=pw||Array.from({length:5},()=>abc[Math.random()*abc.length|0]).join('');
+  peer=new Peer(await roomId(code));
   peer.on('open',()=>{
     isHost=true; myId=getToken(); $('lobbyDeck').value=$('deckSelect').value;
     G={players:[{id:myId,name,score:0,on:true,hearts:profile.hearts}], phase:'lobby', turn:null, round:0, ev:null, evN:0, deck:null, conns:{}, opts:{time:+$('optTime').value, norms:$('optNorms').checked}};
@@ -927,7 +953,7 @@ $('hostBtn').onclick=()=>{
   });
   peer.on('connection',accept);
   peer.on('disconnected',()=>{ if(!peer.destroyed) peer.reconnect(); });
-  peer.on('error',e=>{ if(!isHost){ $('hostBtn').disabled=false; toast('No se pudo crear la sala ('+e.type+')'); } });
+  peer.on('error',e=>{ if(!isHost){ $('hostBtn').disabled=false; toast(e.type==='unavailable-id'?'Esa contraseña ya está en uso: elige otra':'No se pudo crear la sala ('+e.type+')'); } });
 };
 
 function accept(conn){
@@ -957,7 +983,7 @@ function accept(conn){
 
 function sendDeck(conn){
   conn.send({type:'deckStart', id:G.deck.id, n:G.deck.cards.length, emblem:emblemOf(G.deck.cards), name:G.deck.name});
-  G.deck.cards.forEach((c,i)=>conn.send({type:'card', i, name:c.name, img:c.img, info:c.info||''}));
+  G.deck.cards.forEach((c,i)=>conn.send({type:'card', i, name:c.name, img:c.img, info:c.info||'', tags:c.tags||[]}));
 }
 
 const pending = () => G.players.filter(p=>p.on && p.secret!=null && !p.done);
@@ -1099,27 +1125,27 @@ function send(m){ isHost ? action(myId,m) : hostConn.send(m); }
 /* ---------- Invitado ---------- */
 $('joinBtn').onclick=()=>{
   const name=myName(); if(!name) return;
-  code=$('joinCode').value.trim().toUpperCase();
-  if(code.length!==5) return toast('El código tiene 5 caracteres');
+  code=$('joinCode').value.trim().replace(/\s+/g,' ');
+  if(!code) return toast('Escribe la contraseña de la sala');
   if(typeof Peer==='undefined') return toast('No se ha podido cargar la conexión. Revisa internet y recarga.');
   connect(name);
 };
-function connect(name){
-  $('joinBtn').disabled=true;
+async function connect(name){
+  $('joinBtn').disabled=true; const rid=await roomId(code);
   if(peer) peer.destroy();
   myId=getToken(); let opened=false;
   if(code!==lastCode){ lastCode=code; roundSeen=0; lastEvent=0; turnSeen=''; deck=null; }
   const fail=msg=>{ clearTimeout(timer); $('joinBtn').disabled=false; toast(msg); };
-  const timer=setTimeout(()=>{ if(!opened) fail('No se pudo conectar. Revisa el código o prueba otra red.'); },15000);
+  const timer=setTimeout(()=>{ if(!opened) fail('No se pudo conectar. Revisa la contraseña o prueba otra red.'); },15000);
   peer=new Peer();
-  peer.on('error',e=>{ if(!opened) fail(e.type==='peer-unavailable'?'No existe ninguna sala con ese código':'Error de conexión ('+e.type+')'); });
+  peer.on('error',e=>{ if(!opened) fail(e.type==='peer-unavailable'?'No existe ninguna sala con esa contraseña':'Error de conexión ('+e.type+')'); });
   peer.on('open',()=>{
-    hostConn=peer.connect(PREFIX+code,{reliable:true});
+    hostConn=peer.connect(rid,{reliable:true});
     hostConn.on('open',()=>{ opened=true; clearTimeout(timer); hostConn.send({type:'join',name,token:myId,hearts:profile.hearts}); });
     hostConn.on('data',m=>{
       if(m.type==='full'){ fail('La sala está llena'); peer.destroy(); }
       else if(m.type==='deckStart') incoming={id:m.id, n:m.n, emblem:m.emblem, name:String(m.name||''), got:0, cards:[]};
-      else if(m.type==='card'){ incoming.cards[m.i]={name:m.name,img:m.img,info:String(m.info||'')}; if(++incoming.got===incoming.n){ deck=incoming; if(view) apply(view); } }
+      else if(m.type==='card'){ incoming.cards[m.i]={name:m.name,img:m.img,info:String(m.info||''),tags:Array.isArray(m.tags)?m.tags.map(String):[]}; if(++incoming.got===incoming.n){ deck=incoming; if(view) apply(view); } }
       else if(m.type==='state') apply(m.view);
       else if(m.type==='react') showReaction(m.id,m.r);
       else if(m.type==='emote') showEmote(m.id,m.e);
@@ -1233,6 +1259,7 @@ function buildBoard(){
     inner.append(face(i), el('div','face back','?')); b.append(inner);
     b.oncontextmenu=e=>{ e.preventDefault(); if(!guessing) zoom(i,c.name); };      // clic derecho: zoom al instante
     b.onclick=e=>{
+      if(watching) return;
       if(guessing) return confirmGuess(i);
       if(e && e.shiftKey){ send({type:'mark',card:i}); return; }          // Mayús+clic = marcar (como la rueda del ratón)
       down.has(i)?down.delete(i):down.add(i);
@@ -1443,7 +1470,7 @@ $('restartBtn').onclick=async()=>{
 };
 $('leaveBtn').onclick=leave; $('lobbyLeave').onclick=leave;
 $('lobbyBtn').onclick=()=>{ G.phase='lobby'; G.ev=null; G.podium=false; sync(); };
-$('copyCode').onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Código copiado'),()=>toast(code));
+$('copyCode').onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Contraseña copiada'),()=>toast(code));
 window.addEventListener('beforeunload',e=>{ if(isHost){ e.preventDefault(); e.returnValue=''; } });
 loadDecks().then(loadRemote);
 </script>
@@ -2189,12 +2216,54 @@ function corazonColor(k){
       if(cs){ const m=el('div','marks'); cs.forEach(c => m.append(corazonColor(c))); b.append(m); }
     });
   }
+  /* --- ver (en solo lectura) el tablero de otro jugador --- */
+  const barra=el('div','hidden'); barra.id='watchBar'; $('boardWrap').append(barra);
+  let vistoAntes=false;
+  function pintaVista(){
+    const w = watching ? view.players.find(p=>p.id===watching) : null;
+    if(watching && (!w || w.id===myId || guessing || view.phase!=='play')) watching=null;
+    const ver = watching ? view.players.find(p=>p.id===watching) : null;
+    if(ver || vistoAntes){
+      [...$('board').children].forEach((b,k) => { const i=view.pick[k]; b.classList.toggle('down', ver ? (ver.down||[]).includes(i) : down.has(i)); });
+    }
+    vistoAntes=!!ver;
+    $('boardWrap').classList.toggle('spectate',!!ver);
+    barra.classList.toggle('hidden',!ver);
+    if(ver){ barra.replaceChildren('👁 Tablero de ', el('b','',ver.name), ' · solo lectura ', Object.assign(el('button','','Volver al mío'),{onclick:()=>{ watching=null; renderGame(); }})); }
+    [...document.querySelectorAll('#players .player')].forEach((box,i) => {
+      const p=view.players[i]; if(!p) return;
+      box.classList.toggle('watched', !!ver && p.id===ver.id);
+      box.style.cursor='pointer';
+      box.onclick=e => {
+        if(e.target.closest('.mini,.normLine')) return;
+        if(guessing || view.phase!=='play') return;
+        watching = (p.id===myId || watching===p.id) ? null : p.id; renderGame();
+      };
+    });
+  }
+  /* --- etiquetas: desplegable para resaltar fichas --- */
+  const selEt=el('select'); selEt.id='tagSel'; selEt.title='Resaltar fichas por etiqueta'; $('emoteBtn').before(selEt);
+  let firmaEt='';
+  function pintaEtiquetas(){
+    const cuenta={}; (view.pick||[]).forEach(i => (deck.cards[i].tags||[]).forEach(t => cuenta[t]=(cuenta[t]||0)+1));
+    const nombres=Object.keys(cuenta).sort((a,b)=>a.localeCompare(b,'es'));
+    const firma=nombres.map(n=>n+cuenta[n]).join('|');
+    selEt.classList.toggle('hidden',!nombres.length);
+    if(firma!==firmaEt){ const prev=selEt.value; firmaEt=firma; selEt.innerHTML=''; selEt.append(new Option('🏷 Todas',''));
+      nombres.forEach(n=>selEt.append(new Option(`${n} (${cuenta[n]})`,n))); selEt.value=nombres.includes(prev)?prev:''; }
+    const sel=selEt.value;
+    [...$('board').children].forEach((b,k) => { const hit=!!sel && (deck.cards[view.pick[k]].tags||[]).includes(sel);
+      b.classList.toggle('tagHit',hit); b.classList.toggle('tagDim',!!sel && !hit); });
+  }
+  selEt.onchange=()=>{ play('click'); pintaEtiquetas(); };
+  const _pe0=pintaExtras;
+  pintaExtras=function(){ _pe0(); if(view && view.phase!=='lobby'){ pintaVista(); pintaEtiquetas(); } };
   const _rg=renderGame;
   renderGame=function(){ const r=_rg.apply(this,arguments); try{ pintaExtras(); }catch(e){ console.error(e); } return r; };
   $('board').addEventListener('mousedown',e => { if(e.button===1) e.preventDefault(); });   // evita el scroll automático de la rueda
   $('board').addEventListener('auxclick',e => {
     if(e.button!==1) return; e.preventDefault();
-    const b=e.target.closest('.card'); if(!b || !view || view.phase!=='play') return;
+    const b=e.target.closest('.card'); if(!b || !view || view.phase!=='play' || watching) return;
     send({type:'mark', card:view.pick[[...$('board').children].indexOf(b)]});
   });
 })();
@@ -2234,8 +2303,8 @@ function corazonColor(k){
     prev=new Set(down); play('flip');
     interno=true; try{ send({type:'flips',list:[...down]}); } finally{ interno=false; }
   }
-  function deshacer(){ if(!view||view.phase!=='play') return; const e=pila.pop(); if(!e) return toast('Nada que deshacer'); rehacer.push(e); aplicar(e,!e.abajo); }
-  function rehaz(){ if(!view||view.phase!=='play') return; const e=rehacer.pop(); if(!e) return toast('Nada que rehacer'); pila.push(e); aplicar(e,e.abajo); }
+  function deshacer(){ if(!view||view.phase!=='play'||watching) return; const e=pila.pop(); if(!e) return toast('Nada que deshacer'); rehacer.push(e); aplicar(e,!e.abajo); }
+  function rehaz(){ if(!view||view.phase!=='play'||watching) return; const e=rehacer.pop(); if(!e) return toast('Nada que rehacer'); pila.push(e); aplicar(e,e.abajo); }
   const _rg3=renderGame;
   renderGame=function(){ if(view && view.round!==ronda){ ronda=view.round; pila=[]; rehacer=[]; prev=new Set(down); } return _rg3.apply(this,arguments); };
   document.addEventListener('keydown',e=>{
