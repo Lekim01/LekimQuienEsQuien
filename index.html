@@ -465,8 +465,8 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 
 /* ---- Fichas giradas apagadas pero visibles (opción) ---- */
 .downFaded .card.down .inner{transform:none}
-.downFaded .card.down .front{filter:brightness(.6) grayscale(.45)}
-.downFaded .card.down .back{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible;opacity:.38}
+.downFaded .card.down .front{filter:brightness(.55) grayscale(.5);opacity:.75}
+.downFaded .card.down .back{display:none}
 #tagFilter{display:block;width:100%;margin:0 0 10px;padding:.5em;background:linear-gradient(#5a3820,#3a2212);color:#f0e2c2;border:2px solid #c9a24b;border-radius:10px;font-family:Georgia,serif;font-weight:700}
 #tagFilter option{background:#3a2212;color:#f0e2c2}
 #tagFilter.hidden{display:none}
@@ -1345,13 +1345,14 @@ function buildBoard(){
 }
 function fit(){
   if(!deck || $('game').classList.contains('hidden')) return;
-  const wrap=$('boardWrap'), W=wrap.clientWidth-8, H=wrap.clientHeight-8, n=view.pick.length, gap=6;
+  const wrap=$('boardWrap'), cs=getComputedStyle(wrap), n=view.pick.length, gap=6;
+  const W=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-1, H=wrap.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-1;
   let best={w:0,c:1};
   for(let c=1;c<=n;c++){
     const r=Math.ceil(n/c), w=Math.min((W-gap*(c-1))/c, (H-gap*(r-1))/r);
     if(w>best.w) best={w,c};
   }
-  let w=Math.floor(Math.min(best.w,240)), c=best.c;
+  let w=Math.floor(Math.min(best.w,600)), c=best.c;
   const scroll=w<34; // solo con muchísimas fichas
   if(scroll){ c=Math.max(1,Math.floor((W+gap)/(48+gap))); w=Math.floor((W-gap*(c-1))/c); }
   wrap.classList.toggle('scroll',scroll);
