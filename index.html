@@ -2549,6 +2549,7 @@ function corazonColor(k){
 @media(max-width:600px){.qz-resps{grid-template-columns:1fr}}
 .qz-r{background:#ffffff06;color:var(--tiza);border:2px solid #f4f1e6b3;border-radius:999px;padding:.55em 1.2em;text-align:left;font-size:clamp(1rem,2vw,1.2rem);display:flex;gap:.6em;align-items:center;min-height:3em;font-family:inherit;font-weight:400;text-shadow:0 0 2px #fff5;transition:background .2s,border-color .2s}
 .qz-r b{color:#ffe08a;flex:none}
+.qz-r{justify-content:center;text-align:center;padding-left:2.4em;padding-right:2.4em}
 .qz-r span{overflow-wrap:anywhere}
 .qz-cor{position:absolute;right:46px;top:-13px;display:flex;gap:1px;pointer-events:none;z-index:2}
 .qz-r{position:relative;height:3.3em;min-height:0;overflow:visible}
@@ -3084,7 +3085,7 @@ function quizAction(pid,m){
     if(c.revealed || c.closing || !isP || c.conf[pid]) return;
     delete c.bets[pid]; c.allAt=0;
   } else if(m.type==='qconf'){                            // confirmar: ya no se pueden mover sus corazones
-    if(c.revealed || c.closing || !isP || !(G.qh[pid]>0)) return;
+    if(c.revealed || c.closing || !isP || !(G.qh[pid]>0) || j) return;
     c.conf[pid]=true;
   } else if(m.type==='qreveal'){                          // el juez cierra
     if(c.revealed || !isJ) return;
@@ -3279,7 +3280,7 @@ function renderQuiz(){
   $('banner').classList.remove('norms');
   $('bannerText').textContent=Q.over?(Q.won?`🏆 ¡Superado con ${Q.total} ${Q.total===1?'corazón':'corazones'}!`:'🏁 Partida terminada'):!c?'⏳ Esperando…':
     c.closing?'🥁 Revelando…':c.revealed?(c.ok?`✅ Sobreviven ${Q.total} ${Q.total===1?'corazón':'corazones'}`:'💔 El equipo se ha quedado sin corazones'):
-    soyPart?(tengo===0?'👀 Sin corazones: mira y anima':c.conf[myId]?'✔ Confirmado · esperando al resto':quedan>0?`❤ Coloca tus corazones (te quedan ${quedan})`:'❤ Pulsa «Confirmar» cuando lo tengas claro'):Q.judge===myId?'⚖️ El equipo está colocando corazones':'❤ El equipo está colocando corazones';
+    soyPart?(tengo===0?'👀 Sin corazones: mira y anima':c.conf[myId]?'✔ Confirmado · esperando al resto':quedan>0?`❤ Coloca tus corazones (te quedan ${quedan})`:Q.judge?'❤ Colocados · el juez revelará':'❤ Pulsa «Confirmar» cuando lo tengas claro'):Q.judge===myId?'⚖️ El equipo está colocando corazones':'❤ El equipo está colocando corazones';
   $('bannerSub').textContent=(c&&!Q.over?NIVEL[c.level]+' · ':'')+Q.deck+(Q.judge?' · ⚖️ con juez':'');
   pintaJugadores(v,Q);
   pintaZona(v,Q);
@@ -3363,14 +3364,14 @@ function pintaZona(v,Q){
   }
   bajo.append(el('div','qz-preg',data.text));
   /* respuestas: pulsar pone uno de tus corazones; «−» lo quita */
-  const R=el('div','qz-resps'), puedo=!c.revealed && !c.closing && soyPart && tengo>0 && !c.conf[myId];
+  const R=el('div','qz-resps'), puedo=!c.revealed && !c.closing && soyPart && tengo>0 && (Q.judge || !c.conf[myId]);
   const caidasYa=c.closing?c.closing.order.slice(0,caidas(c)):[]; caidasPintadas=caidasYa.length;
   for(let i=1;i<=caidasYa.length;i++){ const k=c.key+'|'+i; if(!caidasSonadas[k]){ caidasSonadas[k]=1; play('flip'); break; } }
   const ocupadas=new Set(), vivas=data.answers.map((_,i)=>i).filter(i=>!c.removed.includes(i));
   Object.values(c.bets).forEach(b=>b.forEach((n,i)=>{ if(n>0) ocupadas.add(i); }));
   data.answers.forEach((t,k)=>{
     const quit=c.removed.includes(k), b=el('button','qz-r');
-    b.append(el('b','',LETRAS[k]+':'), el('span','',t));
+    b.append(el('span','',t));
     const caja=el('span','qz-cor');
     Q.parts.forEach(id=>{ const n=(c.bets[id]||[])[k]||0, p=v.players.find(x=>x.id===id); if(!p) return; for(let i=0;i<n;i++) caja.append(corDe(p)); });
     if(caja.childNodes.length) b.append(caja);
@@ -3388,9 +3389,17 @@ function pintaZona(v,Q){
     if(!c.revealed && c.correct===k) b.classList.add('pista');          // solo le llega al juez
     const llena=!ocupadas.has(k) && ocupadas.size>=vivas.length-1;     // ponerla aquí dejaría todas cubiertas
     b.disabled=!puedo || quit;                         // (no se desactiva del todo para poder pulsar «−»)
-    if(puedo && (quedan<=0 || llena)) b.classList.add('lleno');
+    if(puedo && quedan>0 && llena) b.classList.add('lleno');
     if(puedo && llena && quedan>0) b.title='Hay que dejar al menos una respuesta sin corazones';
-    b.onclick=()=>{ if(quedan<=0) return; if(llena) return toast('Hay que dejar al menos una respuesta sin corazones'); send({type:'qmark',k,d:1}); };
+    b.onclick=()=>{
+      if(quedan>0){ if(llena) return toast('Hay que dejar al menos una respuesta sin corazones'); return send({type:'qmark',k,d:1}); }
+      if(mios>0) return send({type:'qmark',k,d:-1});              // segundo clic: te devuelve el corazón
+      /* sin corazones libres: se mueve uno desde otra respuesta tuya a esta */
+      const desde=(c.bets[myId]||[]).findIndex((n,i)=>n>0 && i!==k); if(desde<0) return;
+      const queda=new Set(ocupadas); if(((c.bets[myId]||[])[desde]||0)===1 && !Object.entries(c.bets).some(([id,bb])=>id!==myId && (bb[desde]||0)>0)) queda.delete(desde);
+      queda.add(k); if(queda.size>=vivas.length) return toast('Hay que dejar al menos una respuesta sin corazones');
+      send({type:'qmark',k:desde,d:-1}); send({type:'qmark',k,d:1});
+    };
     R.append(b);
   });
   bajo.append(R);
@@ -3408,6 +3417,7 @@ function pintaZona(v,Q){
   if(soyPart){
     const r=el('button','','↺ Recoger'); r.disabled=!(puedo && sumaMia(c)>0); r.onclick=()=>send({type:'qclear'});
     const ok=el('button','primary qzConf',c.conf[myId]?'✔ Confirmado':'✔ Confirmar'); ok.disabled=!(puedo);
+    if(Q.judge) ok.style.display='none';                      // con juez, es el juez quien cierra
     ok.onclick=async()=>{ const q=tengo-sumaMia(c);
       if(q>0 && !await confirmar(`Te ${q===1?'queda 1 corazón':'quedan '+q+' corazones'} sin colocar y se ${q===1?'perderá':'perderán'}.`,'Confirmar igualmente','Seguir colocando')) return;
       send({type:'qconf'}); };
