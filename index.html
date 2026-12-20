@@ -1046,7 +1046,7 @@ function accept(conn){
       if(G.deck) sendDeck(conn);
       if(G.phase==='play' && !G.turn) advance(null);
       sync();
-    } else if(pid && ['choose','pass','guess','flips','react','emote','mark','color'].includes(m.type)) action(pid,m);
+    } else if(pid && ['choose','pass','guess','flips','react','emote','mark','color','role','qmark','qclear','qconf','qreveal','qlife','qnext','qend'].includes(m.type)) action(pid,m);
   });
   const gone=()=>{
     if(!pid || G.conns[pid]!==conn) return;
@@ -1228,6 +1228,7 @@ async function connect(name){
       else if(m.type==='state') apply(m.view);
       else if(m.type==='react') showReaction(m.id,m.r);
       else if(m.type==='emote') showEmote(m.id,m.e);
+      else if(m.type==='qdata'||m.type==='qimg'||m.type==='qinfo'){ if(window.qRecibir) qRecibir(m); }
       else if(m.type==='closed'){ goHome(); toast('Quien creó la sala ha cerrado la partida'); }
     });
     const mine=hostConn;
@@ -1932,6 +1933,7 @@ loadDecks().then(loadRemote);
   window.award = function(ev){ try{ registrar(ev); }catch(e){} return _award.apply(this, arguments); };
 
   /* ---------- el libro ---------- */
+  let clase = 'adivinar';   // en la pestaña Barajas: barajas de fichas (Adivinar) o de preguntas
   let abierto = false, tab = 'barajas', sel = null, desdeLibro = false, yaAbierto = false, editando = false, nodosIzq = null;
   const raiz = el('div', 'hidden'); raiz.id = 'libro';
   raiz.innerHTML = `<div class="lb-libro" role="dialog" aria-label="Libro de barajas">
@@ -1944,6 +1946,7 @@ loadDecks().then(loadRemote);
 
   function abrir(opts){
     opts = opts || {};
+    if(opts.clase){ clase = opts.clase; tab = 'barajas'; }
     raiz.classList.remove('hidden'); abierto = true;
     const actual = $('deckSelect').value;
     if(!sel || !allDecks().some(d => d.id === sel)) sel = actual || (allDecks()[0] && allDecks()[0].id) || null;
@@ -1972,6 +1975,7 @@ loadDecks().then(loadRemote);
     });
   };
   async function pedirCerrar(){   // ✕ / Esc / clic fuera: si se está editando, se pregunta antes de perder los cambios
+    if(window.QLIBRO && !(await QLIBRO.soltar())) return;
     if(editando){ await guardarSilencioso(); $('backHome').click(); return; }
     cerrar();
   }
@@ -1980,8 +1984,10 @@ loadDecks().then(loadRemote);
   raiz.onclick = e => { if(e.target === raiz) pedirCerrar(); };
   raiz.querySelector('.lb-tapa').onclick = () => { L.classList.remove('lb-sinanim'); L.classList.add('lb-abierto'); };
   addEventListener('keydown', e => { if(e.key === 'Escape' && abierto && $('modal').classList.contains('hidden')) pedirCerrar(); });
-  raiz.querySelectorAll('.lb-tab').forEach(b => b.onclick = () => { if(editando) return toast('Termina o cancela la edición de la baraja'); tab = b.dataset.t; sonido('click'); pintar(); });
-  $('openBook').onclick = () => { sonido('click'); abrir(); };
+  raiz.querySelectorAll('.lb-tab').forEach(b => b.onclick = async () => { if(editando) return toast('Termina o cancela la edición de la baraja'); if(b.dataset.t !== tab && window.QLIBRO && !(await QLIBRO.soltar())) return; tab = b.dataset.t; sonido('click'); pintar(); });
+  $('openBook').onclick = () => { abrir(); };   // el clic ya suena (el botón está en #home)
+  window.abrirLibro = o => abrir(o);
+  window.repintarLibro = () => { if(abierto) pintar(); };
 
   /* ---------- pintado ---------- */
   function mini(d){
@@ -1997,6 +2003,11 @@ loadDecks().then(loadRemote);
     tab === 'barajas' ? pintarBarajas() : pintarStats();
   }
   function pintarBarajas(){
+    const cm = el('div', 'lb-conmuta'), bA = el('button', clase === 'adivinar' ? 'on' : '', '🃏 Adivinar'), bP = el('button', clase === 'preguntas' ? 'on' : '', '❓ Preguntas');
+    bA.onclick = async () => { if(clase === 'adivinar') return; if(window.QLIBRO && !(await QLIBRO.soltar())) return; clase = 'adivinar'; sonido('click'); pintar(); };
+    bP.onclick = () => { if(clase === 'preguntas') return; clase = 'preguntas'; sonido('click'); pintar(); };
+    cm.append(bA, bP); izq.append(cm);
+    if(clase === 'preguntas' && window.QLIBRO){ QLIBRO.pintar(izq, der); return; }
     izq.append(el('h2', '', 'Barajas'));
     for(const [titulo, lista, vacioTxt] of [['Mazos del juego', gameDecks(), ''], ['Mis barajas', memory, 'Aún no tienes barajas propias. Pulsa «Nueva baraja» para crear una.']]){
       izq.append(el('h3', '', titulo));
@@ -2028,13 +2039,10 @@ loadDecks().then(loadRemote);
     tt.append(el('b', '', d.name), el('br'), el('span', 'soft', `${d.cards.length} fichas · ${mia ? 'tuya' : 'del juego'}`));
     cab.append(mini(d), tt); der.append(cab);
     const ac = el('div', 'lb-acciones');
-    const usar = el('button', 'primary', eleg ? '✔ Elegida para tu sala' : 'Usar en mi sala');
-    usar.disabled = eleg;
-    usar.onclick = () => { picked = true; fillSelects(d.id); toast('Baraja elegida: ' + d.name); cerrar(); };
     const ed = el('button', '', mia ? '✎ Editar' : '✎ Editar una copia'); ed.onclick = () => openEditor(d);
     const ex = el('button', '', '⇩ Exportar');
     ex.onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ name:d.name, cards:d.cards, norms:d.norms || '', coverImg:d.coverImg })], { type:'application/json' })); a.download = d.name.replace(/[^\p{L}\p{N} _-]/gu, '') + '.json'; a.click(); };
-    ac.append(usar, ed, ex);
+    ac.append(ed, ex);
     if(mia){
       const bo = el('button', 'peligro', '🗑 Borrar');
       bo.onclick = async () => {
@@ -2413,5 +2421,1166 @@ function corazonColor(k){
   ub.onclick=deshacer; $('emoteBtn').after(ub);
 })();
 </script>
+<style>
+/* =========================================================
+   MODALIDAD PREGUNTAS — pizarra en la partida, libro para crearlas
+   ========================================================= */
+/* ---- Menú: Barajas · Tienda · Preguntas en cuadrados ---- */
+#menuBtns{display:flex;gap:12px;justify-content:center;margin:6px 0 14px}
+#menuBtns>button{flex:1 1 0;max-width:190px;min-width:0;aspect-ratio:1;width:auto;margin:0!important;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:clamp(.9rem,3.6vw,1.2rem);border-radius:16px;line-height:1.15}
+#menuBtns .mbI{font-size:clamp(2rem,10vw,3.4rem);line-height:1}
+#menuBtns>#openBook{background:radial-gradient(ellipse at 40% 30%,#35523f,#1f3329 75%);border:3px solid #6b4a24;color:#f4f1e6;box-shadow:inset 0 0 0 2px #c9a24b;text-shadow:0 1px 0 #0008;font-family:"Segoe Print","Chalkboard SE","Comic Sans MS",cursive}
+#menuBtns>#openBook:hover{background:radial-gradient(ellipse at 40% 30%,#3f604a,#25392e 75%)}
+
+/* ---- Preguntas dentro del libro ---- */
+#libro .lbq-nota{font-size:.82rem;border:1px dashed #9b7b44;border-radius:8px;padding:6px 10px;margin:0}
+#libro .lb-conmuta button{padding:.4em .5em;font-size:.88rem;white-space:nowrap}
+.lbq-lista{display:flex;flex-direction:column;gap:8px}
+.lbq{background:#e6d3a6;border:1px solid #9b7b44;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.lbq.mala{border:2px solid #a8443a}
+.lbq-cab{display:flex;gap:6px;flex-wrap:wrap}
+.niv{font-size:.72rem;border:1px solid #9b7b44;border-radius:20px;padding:0 8px;font-weight:700;color:#3a2818;background:#f0e2c2}
+.niv.esp{background:#4a2c18;color:#f0e2c2;border-color:#4a2c18}
+.lbq-t{font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Georgia,serif;margin:0}
+.lbq-a{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.85rem;color:#6b5436;margin:0}
+.lbq-a .ok{color:#1f6b3a;font-weight:700}
+.lbq-acc{display:flex;gap:6px;justify-content:flex-end}
+.lbq-acc button{padding:.2em .7em!important;font-size:.82rem}
+#libro .lb-pag textarea{resize:vertical;min-height:80px;font-size:1.05rem}
+.lbqe-resps{display:flex;flex-direction:column;gap:6px}
+.lbqe-r{display:flex;align-items:center;gap:8px}
+.lbqe-r b{width:1.3em;text-align:center;font-family:Georgia,serif}
+.lbqe-r input{flex:1;min-width:0}
+#libro .lbqe-ok{flex:none;width:32px;height:32px;padding:0!important;border-radius:50%!important;font-weight:900}
+#libro .lbqe-r.ok .lbqe-ok{background:#2f8a52!important;border-color:#1f5e37!important;color:#fff!important}
+#libro .lbqe-r.ok input{border-color:#2f8a52;box-shadow:0 0 0 1px #2f8a52}
+.lbqe-fijo{display:flex;gap:8px;align-items:flex-start;font-size:.92rem}
+#libro .lbqe-fijo input{width:auto;margin-top:3px;accent-color:#4a2c18;transform:scale(1.3)}
+.lbqe-imgs,.lbqe-resps,.lbqe-fijo,.lbq-lista,.lbq,#libro .lbq-nota,#libro .lb-pag textarea.lbqe-txt{flex:none}
+.lbqe-imgs{display:grid;grid-auto-rows:auto;align-items:start;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;padding:8px;border:2px dashed #9b7b44;border-radius:10px;background:#e9d9b0;min-height:60px}
+.lbqe-imgs.over{border-color:#3b82f6;background:#dfe8ff}
+.lbqe-img{position:relative;aspect-ratio:1;border:1px solid #9b7b44;border-radius:8px;overflow:hidden;background:#fff}
+.lbqe-img img{width:100%;height:100%;object-fit:contain;display:block}
+#libro .lbqe-img button{position:absolute;top:3px;right:3px;padding:0 .45em;font-size:.78rem;background:#3a2818d9;color:#f0e2c2;border:0}
+#libro .lbqe-img button.izq{right:auto;left:3px}
+#libro .lbqe-add{aspect-ratio:1;width:100%;margin:0;border-style:dashed!important;font-size:.9rem}
+#libro .lb-mini{font-size:1.5rem}
+
+/* ---- Sala de espera ---- */
+#hostControls.modoQuiz>label.opt,#hostControls.modoQuiz #lobbyDecks{display:none!important}
+#hostControls:not(.modoQuiz) #quizOpts{display:none}
+#qModoSel{margin:0 0 10px}
+#lobby .hoja #quizOpts .qDeckList{display:flex;flex-direction:column;gap:6px;max-height:26vh;overflow-y:auto;padding:2px}
+#lobby .hoja #quizOpts button.qdk{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#e8d6aa;color:#3a2818;border:2px solid #9b7b44;border-radius:10px;padding:.45em .8em;font-family:Georgia,serif}
+.qdkIco{flex:none;width:38px;height:38px;border-radius:6px;overflow:hidden;border:1px solid #9b7b44;background:#3a2818;display:grid;place-items:center;font-size:1.2rem}
+#lobby .hoja #quizOpts button.qdk{justify-content:flex-start}
+.qdkTx{flex:1;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.qdkSala{display:flex;align-items:center;gap:8px}
+#lobby .hoja #quizOpts button.qdk small{color:#6b5436;font-weight:400}
+#lobby .hoja #quizOpts button.qdk.sel{background:#d9bf80;border-color:#4a2c18;box-shadow:0 0 0 2px #c9a24b}
+#quizOpts .qReglas{font-size:.85rem;margin-top:8px}
+#lobbyModo b{font-family:Georgia,serif;font-size:1.05rem}
+#lobbyModo .aviso{color:#8a1f16;font-weight:700}
+.rolBtn,.rolTag{margin-left:10px;font-size:.85rem;vertical-align:middle;border-radius:20px;padding:.15em .8em;font-family:Georgia,serif;font-weight:700}
+#lobby .hoja button.rolBtn{background:#4a2c18;color:#f0e2c2;border:2px solid #c9a24b}
+#lobby .hoja button.rolBtn.juez,.rolTag.juez{background:linear-gradient(#ffe08a,#e0a82e);color:#3a2212;border:2px solid #4a2c18}
+.rolTag{display:inline-block;background:#4a2c18;color:#f0e2c2;border:2px solid #c9a24b}
+
+/* ---- Partida de preguntas: pizarra con marco de madera sobre el tapete ---- */
+#quizWrap{display:none;--tiza:#f4f1e6;--letra:"Segoe Print","Chalkboard SE","Bradley Hand","Comic Sans MS",cursive}
+#game.quizMode #boardWrap,#game.quizMode #actions{display:none!important}
+#game.quizMode #quizWrap{display:flex;flex-direction:column;grid-area:board;min-height:0;min-width:0;overflow-y:auto;color:var(--tiza);font-family:var(--letra);
+  background:radial-gradient(ellipse at 18% 25%,#ffffff12,transparent 38%),radial-gradient(ellipse at 78% 72%,#ffffff0d,transparent 42%),radial-gradient(ellipse at 55% 15%,#ffffff08,transparent 30%),radial-gradient(ellipse at 50% 50%,#2f4b3d 0,#223829 65%,#1a2c21 100%);
+  border:12px solid #6b4a24;border-bottom-width:20px;border-radius:14px;box-shadow:inset 0 0 40px #000b,0 0 0 2px #c9a24b,0 8px 20px #000a;padding:10px 14px}
+.qHeart{height:1em;width:auto;vertical-align:-.12em;image-rendering:pixelated;image-rendering:crisp-edges}
+.qz-esc i .qHeart{height:16px}
+.qz-titulo .qHeart{height:.9em;margin-right:.15em;filter:drop-shadow(0 0 4px #fff6)}
+.qTag img,.qdkIco img{width:100%;height:100%;object-fit:cover;display:block}
+.qTag{overflow:hidden;width:56px;height:56px;border:2px solid #c9a24b;border-radius:8px;background:radial-gradient(#35523f,#1f3329);display:grid;place-items:center;font-size:1.8rem;box-shadow:0 3px 8px #0007}
+.qMini{position:relative;color:#f0e2c2;font-family:Georgia,serif}
+.qBadge{position:absolute;right:3px;bottom:1px;font-size:1.1rem}
+#game.quizMode .mini{cursor:default}
+#game.quizMode .player.juez{border-style:dashed;border-color:#c9a24b}
+#game.quizMode .player.qFuera{opacity:.55}
+#game.quizMode .pinfo span{white-space:normal}
+.qsep{flex:none;width:3px;align-self:stretch;background:#c9a24b;border-radius:2px;margin:0 6px}
+.qmap{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin:4px auto;width:100%;max-width:120px}
+.qmap i{aspect-ratio:1;border:1px solid #f0e2c299;border-radius:2px;background:#1a0f07}
+.qmap i.esp{border-color:#ffd96a}
+.qmap i.ok{background:#f0e2c2;border-color:#f0e2c2}
+.qmap i.mal{background:#c62828;border-color:#ff9a9a}
+.qLife{display:flex!important;gap:4px;justify-content:center;flex-wrap:wrap;margin:3px 0}
+#players .qcom{font-size:.7rem;padding:1px 6px;border-radius:8px;background:#e8d6aa;color:#3a2818;border:1px solid #9b7b44;font-family:Georgia,serif;font-weight:700;line-height:1.5}
+#players .qcom:disabled{opacity:.8;cursor:default}
+#players .qcom.usado{opacity:.3;text-decoration:line-through}
+#players .qcom.listo{background:linear-gradient(#ffe08a,#e0a82e);border-color:#fff1bf;cursor:pointer;animation:qzCom 1.1s ease-in-out infinite}
+@keyframes qzCom{50%{box-shadow:0 0 0 3px #ffd96a88}}
+@media (orientation:landscape) and (min-width:900px){
+  #game.quizMode #players .mini.qMini{width:clamp(56px,calc((100dvh - 190px) / var(--n,3) - 40px),84px);font-size:2rem}
+  .qsep{width:auto;height:3px;margin:6px 0}
+  .qmap{margin:4px 0}
+  .qLife{justify-content:flex-start}
+}
+.qz-in{flex:1 0 auto;width:min(940px,100%);margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.qz-medio{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:60px}
+.qz-bajo{display:flex;flex-direction:column;gap:10px;padding-bottom:4px}
+.qz-titulo{text-align:center;font-size:clamp(1.8rem,5vw,3rem);line-height:1.2;text-shadow:0 0 2px #fff8,0 0 10px #ffffff33;opacity:.92;transform:rotate(-1.5deg)}
+.qz-titulo small{display:block;font-size:.42em;opacity:.8}
+.qz-esc{position:relative;min-height:30px;display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap}
+.qz-esc i{min-width:clamp(22px,5vw,38px);height:26px;padding:0 3px;border:2px solid #f4f1e699;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:.8rem;font-weight:700;color:var(--tiza)}
+.qz-esc i.esp{border-color:#ffe08a;color:#ffe08a}
+.qz-esc i.ok{background:#f4f1e6d9;color:#223829;border-color:var(--tiza)}
+.qz-esc i.mal{background:#c62828cc;border-color:#ff9a9a;color:#fff}
+.qz-esc i.ya{border-color:#ffe08a;outline:2px dashed #ffe08a;outline-offset:2px;animation:qzLatido 1.2s ease-in-out infinite}
+@keyframes qzLatido{50%{outline-color:#ffe08a33}}
+#qzReloj{position:absolute;right:0;top:50%;translate:0 -50%;color:#ffe08a;font-weight:700;font-variant-numeric:tabular-nums}
+.qz-imgs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.qz-img{padding:0!important;border:3px solid #f0e2c2!important;border-radius:6px!important;background:#fff!important;overflow:hidden;width:min(19vh,26vw,190px);aspect-ratio:1;cursor:zoom-in;color:#3a2818;box-shadow:0 4px 10px #000a;transform:rotate(-1deg)}
+.qz-img:nth-child(even){transform:rotate(1.2deg)}
+.qz-imgs.una .qz-img{width:min(36vh,72vw,380px)}
+.qz-img img{width:100%;height:100%;object-fit:contain;display:block}
+.qz-info{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;animation:qzInfo .5s ease}
+@keyframes qzInfo{from{opacity:0;transform:translateY(10px)}}
+.qz-img.sola{width:min(32vh,60vw,320px)}
+.qz-infoTxt{max-width:min(560px,100%);font-size:clamp(1rem,2.2vw,1.35rem);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 0 2px #fff6;border-left:3px solid #ffe08a;padding:4px 0 4px 14px}
+@media (orientation:portrait){.qz-img{width:min(13vh,26vw)}.qz-imgs.una .qz-img{width:min(24vh,58vw)}.qz-titulo{font-size:clamp(1.4rem,7vw,2rem)}}
+.qz-preg{border:3px solid #f4f1e6cc;border-radius:14px;padding:12px 20px;font-size:clamp(1.15rem,2.6vw,1.6rem);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;background:#ffffff08;text-shadow:0 0 2px #fff6;box-shadow:0 0 12px #ffffff14}
+.qz-resps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.qz-resps{grid-template-columns:1fr}}
+.qz-r{background:#ffffff06;color:var(--tiza);border:2px solid #f4f1e6b3;border-radius:999px;padding:.55em 1.2em;text-align:left;font-size:clamp(1rem,2vw,1.2rem);display:flex;gap:.6em;align-items:center;min-height:3em;font-family:inherit;font-weight:400;text-shadow:0 0 2px #fff5;transition:background .2s,border-color .2s}
+.qz-r b{color:#ffe08a;flex:none}
+.qz-r span{overflow-wrap:anywhere}
+.qz-cor{position:absolute;right:46px;top:-13px;display:flex;gap:1px;pointer-events:none;z-index:2}
+.qz-r{position:relative;height:3.3em;min-height:0;overflow:visible}
+.qz-r>span:not(.qz-cor):not(.qz-menos){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+.qz-resps{row-gap:18px;margin-top:8px}
+.qz-cor .qc,.qCors .qc{width:22px;height:auto;image-rendering:pixelated;filter:drop-shadow(0 1px 2px #000b)}
+.qz-r.mala .qz-cor .qc{filter:grayscale(1) brightness(.6);opacity:.7}
+.qz-r.buena .qz-cor .qc{animation:marcaSalta 1s ease-in-out infinite}
+.qz-menos{position:absolute;right:10px;top:50%;translate:0 -50%;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#3a2212;color:#f0e2c2;border:2px solid #c9a24b;font-weight:900;font-family:system-ui,sans-serif;cursor:pointer;margin-left:6px}
+.qz-menos:hover{background:#5a3820}
+.qz-r.lleno{cursor:default}
+.qz-r.cae{opacity:.55;border-color:#f4f1e655;transition:opacity .35s,border-color .35s}
+.qz-r.cae>span:not(.qz-cor),.qz-r.cae>b{text-decoration:line-through;color:#ff8a80}
+.qz-r.cae{border-color:#ff8a8066}
+.qz-r.cae.conCor{opacity:.55;border-color:#ff9a9a;background:#c6282833}
+.qz-r.cae .qz-cor .qc{filter:grayscale(1) brightness(.6)}
+.qz-esc i.qzTot{border:0;min-width:0;opacity:.8}
+.qz-r.quitada .qz-menos{display:none}
+.qCors{display:flex!important;flex-wrap:wrap;gap:2px;align-items:center;margin:3px 0;white-space:normal}
+.qCors .qc{width:20px}
+.qCors .qc.puesto{opacity:.3}
+.qCors small{opacity:.75}
+.qz-bote{margin-left:12px;font-weight:700;color:#ffe08a;display:inline-flex;align-items:center;gap:4px}
+.qz-bote .qHeart{height:18px}
+.qz-votos{margin-left:auto;display:flex;gap:3px;flex:none}
+.qz-votos i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.72rem;font-weight:800;font-family:system-ui,sans-serif;border:2px solid #3a2212;box-shadow:0 1px 3px #000a;text-shadow:none}
+.qz-r.pista .qz-votos{margin-left:10px}
+.qz-r:not(:disabled):hover{background:#ffffff18}
+.qz-r:disabled{opacity:1;cursor:default}
+.qz-r.marcada{border-color:#ffe08a;background:#ffe08a33;color:#fff6cf;animation:qzMarca 1s ease-in-out infinite}
+@keyframes qzMarca{50%{box-shadow:0 0 0 4px #ffe08a44}}
+.qz-r.quitada,.qz-r.quitada:disabled{opacity:.15}
+.qz-r.quitada span{visibility:hidden}
+.qz-r.buena{background:#3aa66a66;border-color:#9dffc4;color:#fff;animation:none}
+.qz-r.mala{background:#c6282866;border-color:#ff9a9a;color:#fff;animation:none}
+.qz-r.pista{border-style:dashed}
+.qz-r.pista::after{content:'✔ correcta';margin-left:auto;font-size:.72rem;color:#9dffc4;white-space:nowrap}
+.qz-estado{text-align:center;font-size:1.05rem;height:1.5em;line-height:1.5em;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qz-sig{text-align:center;font-size:.92rem;margin-top:-6px;opacity:.85}
+.qz-acc{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:44px}
+.qz-acc button.qcomA.usado{text-decoration:line-through}
+.qz-acc button.qzConf{min-width:9.6em}
+.qz-acc button.qzRev{min-width:10.5em}
+.qz-acc button.qzSig{min-width:10.5em}
+.qz-acc button{background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;color:#f0e2c2;font-family:Georgia,serif;box-shadow:0 3px 8px #0007;padding:.5em 1em;border-radius:10px}
+.qz-acc button.primary{background:linear-gradient(#ffe08a,#e0a82e);color:#3a2212;border-color:#fff1bf}
+.qz-acc button:disabled{opacity:.4}
+.qz-final{display:flex;flex-direction:column;gap:8px}
+.qz-fila{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid #f4f1e680;border-radius:12px;padding:8px 14px;flex-wrap:wrap;font-size:1.05rem}
+.qz-fila.yo{border-color:#ffe08a;color:#fff6cf}
+.qz-fila span{opacity:.9}
+/* ---- Catálogo del juez (pergamino) y zoom de imágenes ---- */
+.qz-cat{z-index:21}
+.box.qz-catBox{width:min(760px,100%);max-height:calc(100dvh - 30px);display:flex;flex-direction:column;gap:8px;text-align:left}
+.qz-catBox h2{margin:0}
+.qz-catList{overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.qz-catList button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:.5em .8em;font-family:Georgia,serif}
+.qz-catList button.usada{opacity:.5}
+.qz-catList small{color:#6b5436}
+.qz-zoom{z-index:22;flex-direction:column;gap:10px}
+.qz-zoom img{max-width:94vw;max-height:80vh;object-fit:contain;border:8px solid #6b4a24;outline:2px solid #c9a24b;border-radius:8px;background:#fff}
+.qz-zbar{display:flex;gap:10px;align-items:center;color:#f0e2c2;font-family:Georgia,serif}
+.qz-zbar button{background:linear-gradient(#5a3820,#3a2212);border:2px solid #c9a24b;color:#f0e2c2}
+</style>
+<script>
+/* =========================================================
+   MODALIDAD PREGUNTAS
+   · Botón «Preguntas» del menú: crear barajas de preguntas (texto, 2-4 respuestas, nivel, orden fijo
+     o al azar, hasta 10 imágenes) — se guardan en este navegador; se pueden exportar e importar.
+   · En la sala, quien la crea elige la modalidad (Adivinar / Preguntas) y cada jugador su papel
+     (Participante, máx. 4 / Juez, máx. 1).
+   · Partida EN EQUIPO CON CORAZONES: escalera de 10 preguntas (1-3 nivel 1, 4 nivel 0, 5-7 nivel 2, 8 nivel 0, 9-10 nivel 3).
+     3 corazones repartidos (+2 al premio si ganan); se colocan en las respuestas y solo sobreviven los de la correcta. Un 50:50 y un cambio de pregunta
+     por partida. Sin juez: se confirma la respuesta y sale la siguiente sola. Con juez: el juez ve la
+     correcta, revela y elige la siguiente (al azar o del catálogo).
+   ========================================================= */
+(function(){
+const LADDER=[1,1,1,4,2,2,2,4,3,3];          // 4 = especial
+const NIVEL={1:'Nivel 1',2:'Nivel 2',3:'Nivel 3',4:'Nivel 0'};
+const ORDEN_NIV=[4,1,2,3];                          // en las listas, el nivel 0 (especiales) va primero
+const corazonQ=()=>{ const i=el('img','qHeart'); i.src=HEART; i.alt=''; i.draggable=false; return i; };
+const nivelNodos=l=>l===4?[corazonQ(),' Nivel 0']:[NIVEL[l]];   // texto del nivel; el 0 lleva el corazón
+const LETRAS='ABCD', MAXPART=3, MAXIMG=10, AUTO_MS=3500, LS_SEL='qeqQuizDeck', LS_TIME='qeqQuizTime';
+const barajar=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const lsGet=k=>{ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } };
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
+
+/* ---------- Barajas de preguntas (base de datos propia, no toca la de las barajas de fichas) ---------- */
+const qdbp=new Promise(res=>{
+  try{ const r=indexedDB.open('qeqPreguntas',1); r.onupgradeneeded=()=>r.result.createObjectStore('qdecks',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }
+  catch(e){ res(null); }
+});
+async function qdb(mode,fn){
+  const db=await qdbp; if(!db) return null;
+  return new Promise((res,rej)=>{ const tx=db.transaction('qdecks',mode); const r=fn(tx.objectStore('qdecks')); tx.oncomplete=()=>res(r.result); tx.onerror=()=>rej(tx.error); });
+}
+/* [nivel, pregunta, respuestas separadas por |, índice de la correcta (0 por defecto), orden fijo] */
+const BASE_Q=[
+  [1,'¿Cuántas patas tiene una araña?','8|6|10|4'],
+  [1,'¿Cuántos días tiene una semana?','7|5|6|8'],
+  [1,'¿Qué animal es conocido como «el rey de la selva»?','El león|El tigre|El elefante|El gorila'],
+  [1,'¿Cómo se llama el planeta en el que vivimos?','La Tierra|Marte|Venus|Júpiter'],
+  [1,'¿Cuántos lados tiene un triángulo?','3|4|5|6'],
+  [1,'¿Qué usarías para ver en la oscuridad?','Una linterna|Un paraguas|Una cuchara|Un peine'],
+  [1,'¿Cuántas horas tiene un día?','24|12|20|48'],
+  [1,'¿Qué instrumento tiene teclas blancas y negras?','El piano|El violín|La trompeta|El tambor'],
+  [2,'¿Cuál es la capital de Francia?','París|Lyon|Marsella|Niza'],
+  [2,'¿Cuántos minutos tiene una hora?','60|100|30|90'],
+  [2,'¿Qué gas necesitamos respirar para vivir?','Oxígeno|Helio|Nitrógeno|Dióxido de carbono'],
+  [2,'¿Cuál es el océano más grande del mundo?','El Pacífico|El Atlántico|El Índico|El Ártico'],
+  [2,'¿Cuál es el animal terrestre más rápido?','El guepardo|El león|El caballo|El avestruz'],
+  [2,'¿En qué estado está el agua cuando se congela?','Sólido|Líquido|Gaseoso|Plasma'],
+  [2,'¿Cuánto es 7 × 8?','56|54|64|48'],
+  [3,'¿Qué elemento químico tiene el símbolo «Au»?','Oro|Plata|Aluminio|Argón'],
+  [3,'¿En qué año llegó Colón a América?','1492|1500|1453|1512'],
+  [3,'¿Cuál es el planeta más grande del sistema solar?','Júpiter|Saturno|Neptuno|Urano'],
+  [3,'¿Cuántos huesos tiene aproximadamente una persona adulta?','206|150|312|108'],
+  [3,'¿Quién escribió «Don Quijote de la Mancha»?','Miguel de Cervantes|Lope de Vega|Francisco de Quevedo|Garcilaso de la Vega'],
+  [3,'¿Cuál es el río más largo de la península ibérica?','El Tajo|El Ebro|El Duero|El Guadalquivir'],
+  [4,'¿Cuál de estas NO es una fruta?','La zanahoria|La fresa|El kiwi|El mango'],
+  [4,'¿Cuál de estos animales pone huevos?','El ornitorrinco|El delfín|El murciélago|La ballena'],
+  [4,'¿Qué pesa más: un kilo de hierro o un kilo de plumas?','Pesan lo mismo|El hierro|Las plumas|Depende del día'],
+  [4,'¿Cuántas de estas letras son vocales: A, E, X?','Ninguna|Una|Dos|Tres',2,true],
+  [4,'Tradicionalmente, ¿cuántos colores tiene el arcoíris?','7|5|6|9']
+];
+const QBUILTIN=[{id:'builtin:q-cultura', name:'Cultura general', builtin:true,
+  questions:BASE_Q.map(([level,text,a,correct,fixed],k)=>({id:'cg'+k, text, answers:a.split('|'), correct:correct||0, level, fixed:!!fixed, imgs:[]}))}];
+let qmine=[], qremote=[];
+const qall=()=>qremote.concat(QBUILTIN,qmine);
+function limpiaQ(q){
+  if(!q || typeof q.text!=='string' || !Array.isArray(q.answers)) return null;
+  const answers=q.answers.slice(0,4).map(a=>String(a??'').slice(0,160));
+  return {id:(typeof q.id==='string'&&q.id)?q.id.slice(0,24):uid(), text:q.text.slice(0,400), answers,
+    correct:Number.isInteger(q.correct)&&q.correct>=0&&q.correct<answers.length?q.correct:0,
+    level:[1,2,3,4].includes(q.level)?q.level:1, fixed:!!q.fixed,
+    imgs:(Array.isArray(q.imgs)?q.imgs:[]).filter(s=>typeof s==='string'&&s.startsWith('data:image/')).slice(0,MAXIMG),
+    info:typeof q.info==='string'?q.info.slice(0,600):'', infoImg:typeof q.infoImg==='string'&&q.infoImg.startsWith('data:image/')?q.infoImg:''};
+}
+const qValida=q=>!!(q && q.text.trim() && q.answers.filter(a=>a.trim()).length>=2 && (q.answers[q.correct]||'').trim());
+async function cargaQ(){ try{ qmine=((await qdb('readonly',s=>s.getAll()))||[]).filter(d=>d&&d.id&&Array.isArray(d.questions)); }catch(e){} }
+async function guardaQ(d){
+  try{ await qdb('readwrite',s=>s.put(d)); }catch(e){ toast('No se pudo guardar en el navegador. Exporta la baraja de preguntas.'); }
+  if(!qmine.includes(d)) qmine=qmine.filter(x=>x.id!==d.id).concat(d);
+}
+const qcargando={};
+async function getQDeck(id){
+  const d=qall().find(x=>x.id===id);
+  if(!d || d.questions) return d;
+  if(!qcargando[id]) qcargando[id]=fetch(encodeURIComponent(d.file),{cache:'no-cache'}).then(r=>r.json()).then(j=>{
+    d.questions=(Array.isArray(j.questions)?j.questions:[]).map(limpiaQ).filter(Boolean);
+    if(j.name) d.name=String(j.name).slice(0,40);
+    d.coverImg=portadaOk(j.coverImg);
+    return d;
+  }).catch(()=>{ delete qcargando[id]; toast('No se pudo cargar '+d.file); });
+  return qcargando[id];
+}
+/* En GitHub Pages también busca archivos Preguntas_*.json en el repositorio */
+async function qRemoto(){
+  if(!location.hostname.endsWith('.github.io')) return;
+  const owner=location.hostname.split('.')[0], repo=location.pathname.split('/')[1]||location.hostname;
+  try{
+    const res=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/`); if(!res.ok) return;
+    qremote=(await res.json()).filter(f=>/^preguntas[_ -].*\.json$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}))
+      .map(f=>({id:'repo:'+f.name, file:f.name, remote:true, questions:null, name:f.name.replace(/\.json$/i,'').replace(/^preguntas[_ -]+(\d+[_ -]+)?/i,'').replace(/_/g,' ')}));
+  }catch(e){}
+}
+function encoger(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,800/Math.max(img.width,img.height)), c=el('canvas');
+      c.width=Math.round(img.width*k)||1; c.height=Math.round(img.height*k)||1;
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',.84));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(); };
+    img.src=url;
+  });
+}
+const nPreg=n=>`${n} pregunta${n===1?'':'s'}`;
+/* portada de una baraja de preguntas: su imagen propia o, si no tiene, ❓ */
+const portadaQ=(d,cls)=>{ const m=el('span',cls||'lb-mini'); if(d && d.coverImg){ const i=el('img'); i.src=d.coverImg; i.alt=''; m.append(i); } else m.textContent='❓'; return m; };
+const portadaOk=x=>typeof x==='string'&&x.startsWith('data:image/')?x:undefined;
+/* la portada se recorta en cuadrado y se guarda pequeña (viaja a los demás jugadores) */
+function encogerPortada(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const t=Math.min(img.width,img.height), L=Math.min(256,t)||1, c=el('canvas'); c.width=c.height=L;
+      c.getContext('2d').drawImage(img,(img.width-t)/2,(img.height-t)/2,t,t,0,0,L,L);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',.85));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(); };
+    img.src=url;
+  });
+}
+const salaQ=()=>{ const s=lsGet(LS_SEL); return qall().some(d=>d.id===s)?s:(qall()[0]?.id||''); };
+
+/* ---------- Menú: tres botones cuadrados; «Preguntas» abre el libro por la parte de preguntas ---------- */
+{
+  const fila=el('div'); fila.id='menuBtns';
+  const pon=(b,ico,txt)=>{ b.replaceChildren(el('span','mbI',ico), el('span','',txt)); };
+  pon($('openBook'),'📖','Barajas'); if($('openShop')) pon($('openShop'),'🛒','Tienda');
+  $('openBook').before(fila); fila.append($('openBook')); if($('openShop')) fila.append($('openShop'));
+}
+
+/* ---------- Preguntas dentro del libro de barajas (pestaña Barajas › ❓ Preguntas) ---------- */
+let pqSel=null, pqFiltro=0, qEd=null, izqL=null, derL=null;
+const sonar=()=>play('click');
+const repintar=()=>{ if(window.repintarLibro) repintarLibro(); };
+const cambiado=()=>!!qEd && JSON.stringify(qEd.ed)!==qEd.antes;
+window.QLIBRO={
+  /* antes de cerrar el libro o salir de la pregunta: si hay cambios, se pregunta */
+  async soltar(){
+    if(!qEd) return true;
+    if(cambiado() && !await confirmar('Hay cambios sin guardar en esta pregunta.','Descartar','Seguir editando')) return false;
+    qEd=null; return true;
+  },
+  pintar(izq,der){
+    izqL=izq; derL=der;
+    if(!pqSel || !qall().some(d=>d.id===pqSel)) pqSel=salaQ()||null;
+    pintaIzq(); qEd ? pintaEditor() : pintaDetalle();
+  }
+};
+function filaQ(d){
+  const f=el('button','lb-fila'+(d.id===pqSel?' sel':'')), t=el('span');
+  t.append(d.name, el('small','',d.questions?nPreg(d.questions.length):'sin cargar'));
+  f.append(portadaQ(d), t);
+  if(d.id===salaQ()){ const s=el('span','','✔'); s.style.marginLeft='auto'; s.title='Elegida para tu sala'; f.append(s); }
+  f.onclick=async()=>{ if(d.id===pqSel && !qEd) return; if(!await QLIBRO.soltar()) return; pqSel=d.id; pqFiltro=0; sonar(); repintar(); };
+  return f;
+}
+function pintaIzq(){
+  const I=izqL;
+  I.append(el('h2','','Barajas de preguntas'));
+  I.append(el('h3','','Del juego'));
+  qremote.concat(QBUILTIN).forEach(d=>I.append(filaQ(d)));
+  I.append(el('h3','','Mis barajas'));
+  if(!qmine.length) I.append(el('p','soft','Aún no tienes barajas de preguntas. Pulsa «＋ Nueva baraja» para crear una.'));
+  qmine.forEach(d=>I.append(filaQ(d)));
+  const pie=el('div','lb-pie'), nu=el('button','primary','＋ Nueva baraja'), im=el('button','','⇪ Importar');
+  nu.onclick=async()=>{ if(!await QLIBRO.soltar()) return; const d={id:uid(), name:'Mis preguntas', questions:[]}; await guardaQ(d); pqSel=d.id; pqFiltro=0; repintar(); };
+  im.onclick=()=>$('pqImport').click();
+  pie.append(nu,im); I.append(pie);
+}
+const fImp=el('input'); fImp.type='file'; fImp.accept='.json'; fImp.id='pqImport'; fImp.className='hidden'; document.body.append(fImp);
+fImp.onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const j=JSON.parse(await f.text()), qs=(Array.isArray(j.questions)?j.questions:[]).map(limpiaQ).filter(Boolean);
+    if(!qs.length) throw 0;
+    const d={id:uid(), name:String(j.name||'Preguntas').slice(0,40), questions:qs, coverImg:portadaOk(j.coverImg)};
+    await guardaQ(d); pqSel=d.id; pqFiltro=0; qEd=null; repintar(); toast(`Importadas ${nPreg(qs.length)}`);
+  }catch(x){ toast('Ese archivo no es una baraja de preguntas válida'); }
+};
+async function pintaDetalle(){
+  const D=derL, id=pqSel;
+  if(!id){ D.append(el('h2','','Ninguna baraja'), el('p','soft','Crea una con «Nueva baraja» o importa un archivo.')); return; }
+  const d=await getQDeck(id); if(id!==pqSel || qEd || D!==derL) return; D.innerHTML='';
+  if(!d || !d.questions){ D.append(el('h2','','Cargando…')); return; }
+  const mia=qmine.includes(d), cuenta=l=>d.questions.filter(q=>(q.level||1)===l).length;
+  const cab=el('div','lb-cab'), tt=el('div'); tt.style.flex='1';
+  if(mia){
+    const n=el('input'); n.maxLength=40; n.value=d.name; n.placeholder='Nombre de la baraja'; n.style.fontWeight='700';
+    n.onchange=async()=>{ d.name=n.value.trim()||'Mis preguntas'; await guardaQ(d); repintar(); };
+    tt.append(n);
+  } else tt.append(el('b','',d.name));
+  tt.append(el('br'), el('span','soft',`${nPreg(d.questions.length)} · ${mia?'tuya':'del juego'}`));
+  cab.append(portadaQ(d), tt); D.append(cab);
+  if(mia){                                               /* imagen de portada propia */
+    const fila=el('div','lb-acciones'), bi=el('button','',d.coverImg?'🖼 Cambiar portada':'🖼 Imagen de portada'), fi=el('input');
+    fi.type='file'; fi.accept='image/*'; fi.className='hidden';
+    bi.onclick=()=>fi.click();
+    fi.onchange=async()=>{ const f=fi.files[0]; fi.value=''; if(!f) return;
+      try{ d.coverImg=await encogerPortada(f); await guardaQ(d); repintar(); }catch(e){ toast('Ese archivo no se pudo leer como imagen'); } };
+    fila.append(bi,fi);
+    if(d.coverImg){ const q=el('button','','↺ Quitar portada'); q.onclick=async()=>{ delete d.coverImg; await guardaQ(d); repintar(); }; fila.append(q); }
+    D.append(fila);
+  }
+  D.append(el('p','soft',`Nivel 0: ${cuenta(4)} · Nivel 1: ${cuenta(1)} · Nivel 2: ${cuenta(2)} · Nivel 3: ${cuenta(3)}`));
+  const ac=el('div','lb-acciones'), elegida=d.id===salaQ();
+  if(mia){ const nq=el('button','','＋ Nueva pregunta'); nq.onclick=()=>abrirEditor(d,null); ac.append(nq); }
+  else {
+    const cp=el('button','','✎ Editar una copia');
+    cp.onclick=async()=>{ const c={id:uid(), name:(d.name+' (copia)').slice(0,40), questions:structuredClone(d.questions), coverImg:d.coverImg}; await guardaQ(c); pqSel=c.id; repintar(); toast('Copia creada: ya puedes editarla'); };
+    ac.append(cp);
+  }
+  const ex=el('button','','⇩ Exportar');
+  ex.onclick=()=>{ const a=el('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({name:d.name, coverImg:d.coverImg, questions:d.questions})],{type:'application/json'}));
+    a.download='Preguntas_'+(d.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/ +/g,'_')||'baraja')+'.json'; a.click(); };
+  ac.append(ex);
+  if(mia){
+    const bo=el('button','peligro','🗑 Borrar');
+    bo.onclick=async()=>{ if(!await confirmar(`Se borrará la baraja «${d.name}» con todas sus preguntas.`,'Borrar','Cancelar')) return;
+      try{ await qdb('readwrite',s=>s.delete(d.id)); }catch(e){} qmine=qmine.filter(x=>x!==d); pqSel=qall()[0]?.id||null; repintar(); };
+    ac.append(bo);
+  }
+  D.append(ac);
+  D.append(el('p','soft lbq-nota','Cada partida tiene 10 preguntas: 1-3 de nivel 1, la 4 de nivel 0, 5-7 de nivel 2, la 8 de nivel 0 y 9-10 de nivel 3. Si falta alguna de un nivel, sale una del más cercano.'));
+  const fl=el('div','lb-conmuta');
+  [0,...ORDEN_NIV].forEach(l=>{ const b=el('button',pqFiltro===l?'on':''); b.append(...(l?nivelNodos(l):['Todas'])); b.onclick=()=>{ pqFiltro=l; sonar(); repintar(); }; fl.append(b); });
+  D.append(fl);
+  const lista=el('div','lbq-lista'), qs=d.questions.filter(q=>!pqFiltro || (q.level||1)===pqFiltro);
+  if(!qs.length) lista.append(el('p','soft',mia?'Aquí aún no hay preguntas. Pulsa «＋ Nueva pregunta».':'No hay preguntas de este nivel.'));
+  qs.forEach(q=>{
+    const r=el('div','lbq'+(qValida(q)?'':' mala')), cb=el('div','lbq-cab');
+    { const nv=el('span','niv'+((q.level||1)===4?' esp':'')); nv.append(...nivelNodos(q.level||1)); cb.append(nv); }
+    if(q.fixed) cb.append(el('span','niv','📌 Orden fijo'));
+    if(q.imgs && q.imgs.length) cb.append(el('span','niv','🖼 '+q.imgs.length));
+    if(q.info || q.infoImg) cb.append(el('span','niv','📖 Info al responder'));
+    if(!qValida(q)) cb.append(el('span','niv','⚠ Incompleta: no saldrá'));
+    r.append(cb, el('p','lbq-t',q.text||'(sin texto)'));
+    const as=el('p','lbq-a');
+    q.answers.forEach((a,k)=>{ if(a.trim()) as.append(el('span',k===q.correct?'ok':'',(k===q.correct?'✔ ':'')+a)); });
+    r.append(as);
+    if(mia){
+      const bs=el('div','lbq-acc'), e=el('button','','✎ Editar'), dup=el('button','','⧉ Duplicar'), x=el('button','peligro','🗑');
+      x.title='Borrar pregunta';
+      e.onclick=()=>abrirEditor(d,q);
+      dup.onclick=async()=>{ const c=structuredClone(q); c.id=uid(); d.questions.splice(d.questions.indexOf(q)+1,0,c); await guardaQ(d); repintar(); };
+      x.onclick=async()=>{ if(!await confirmar('Se borrará esta pregunta.','Borrar','Cancelar')) return; d.questions=d.questions.filter(z=>z!==q); await guardaQ(d); repintar(); };
+      bs.append(e,dup,x); r.append(bs); r.ondblclick=()=>abrirEditor(d,q);
+    }
+    lista.append(r);
+  });
+  D.append(lista);
+}
+
+/* ---------- Editor de una pregunta (en la página derecha del libro) ---------- */
+function abrirEditor(d,q){
+  const ed=q?structuredClone(q):{id:uid(), text:'', answers:['','','',''], correct:0, level:pqFiltro||1, fixed:false, imgs:[]};
+  while(ed.answers.length<4) ed.answers.push('');
+  ed.imgs=ed.imgs||[];
+  qEd={d, nueva:!q, ed, antes:JSON.stringify(ed)};
+  sonar(); repintar();
+}
+function pintaEditor(){
+  const D=derL, {d,ed,nueva}=qEd;
+  D.append(el('h2','',nueva?'＋ Nueva pregunta':'✎ Editar pregunta'));
+  const ta=el('textarea'); ta.maxLength=400; ta.rows=3; ta.placeholder='Escribe la pregunta…'; ta.value=ed.text; ta.oninput=()=>ed.text=ta.value;
+  D.append(ta);
+  const nv=el('div','lb-conmuta');
+  const pintaNv=()=>{ nv.innerHTML=''; ORDEN_NIV.forEach(l=>{ const b=el('button',ed.level===l?'on':''); b.append(...nivelNodos(l)); b.onclick=()=>{ ed.level=l; sonar(); pintaNv(); }; nv.append(b); }); };
+  pintaNv(); D.append(el('h3','','Nivel'), nv);
+  const rs=el('div','lbqe-resps');
+  const pintaR=()=>{ rs.innerHTML=''; ed.answers.forEach((a,k)=>{
+    const f=el('div','lbqe-r'+(ed.correct===k?' ok':'')), c=el('button','lbqe-ok',ed.correct===k?'✔':'');
+    c.title='Marcar como la respuesta correcta'; c.onclick=()=>{ ed.correct=k; sonar(); pintaR(); };
+    const i=el('input'); i.maxLength=160; i.value=a; i.placeholder=`Respuesta ${LETRAS[k]}${k<2?'':' (opcional)'}`; i.oninput=()=>ed.answers[k]=i.value;
+    f.append(c, el('b','',LETRAS[k]), i); rs.append(f);
+  }); };
+  pintaR(); D.append(el('h3','','Respuestas · pulsa el círculo de la correcta (mínimo 2)'), rs);
+  const fx=el('label','lbqe-fijo'), cb=el('input'); cb.type='checkbox'; cb.checked=ed.fixed; cb.onchange=()=>ed.fixed=cb.checked;
+  fx.append(cb, el('span','','📌 Orden fijo: las respuestas salen siempre en este orden. Si no lo marcas, se barajan en cada partida.'));
+  D.append(fx);
+  const imH=el('h3'), imG=el('div','lbqe-imgs'), fi=el('input'); fi.type='file'; fi.accept='image/*'; fi.multiple=true; fi.className='hidden';
+  const pintaI=()=>{
+    imH.textContent=`Imágenes (${ed.imgs.length}/${MAXIMG}) · opcional · arrástralas aquí`; imG.innerHTML='';
+    ed.imgs.forEach((s,k)=>{
+      const t=el('div','lbqe-img'), im=el('img'), x=el('button','','✕'), iz=el('button','izq','◀');
+      im.src=s; im.alt=''; x.title='Quitar'; iz.title='Mover antes'; iz.disabled=k===0;
+      x.onclick=()=>{ ed.imgs.splice(k,1); pintaI(); };
+      iz.onclick=()=>{ [ed.imgs[k-1],ed.imgs[k]]=[ed.imgs[k],ed.imgs[k-1]]; pintaI(); };
+      t.append(im,x,iz); imG.append(t);
+    });
+    if(ed.imgs.length<MAXIMG){ const a=el('button','lbqe-add','＋ Añadir'); a.onclick=()=>fi.click(); imG.append(a); }
+  };
+  async function anade(files){
+    for(const f of files){
+      if(ed.imgs.length>=MAXIMG){ toast('Máximo 10 imágenes por pregunta'); break; }
+      try{ ed.imgs.push(await encoger(f)); }catch(e){ toast('Un archivo no se pudo leer como imagen'); }
+    }
+    pintaI();
+  }
+  fi.onchange=()=>{ anade([...fi.files]); fi.value=''; };
+  imG.ondragover=e=>{ e.preventDefault(); imG.classList.add('over'); };
+  imG.ondragleave=()=>imG.classList.remove('over');
+  imG.ondrop=e=>{ e.preventDefault(); imG.classList.remove('over'); anade([...e.dataTransfer.files]); };
+  pintaI(); D.append(imH, imG, fi);
+  /* información extra: solo se enseña cuando ya se ha respondido */
+  ed.info=ed.info||''; ed.infoImg=ed.infoImg||'';
+  const it=el('textarea','lbqe-txt'); it.maxLength=600; it.rows=3; it.value=ed.info; it.placeholder='Opcional: algo curioso o la explicación de la respuesta. Se verá al revelar si era correcta o no.';
+  it.oninput=()=>ed.info=it.value;
+  const iz=el('div','lbqe-imgs'), ifi=el('input'); ifi.type='file'; ifi.accept='image/*'; ifi.className='hidden';
+  const pintaII=()=>{
+    iz.innerHTML='';
+    if(ed.infoImg){ const t=el('div','lbqe-img'), im=el('img'), x=el('button','','✕'); im.src=ed.infoImg; im.alt=''; x.title='Quitar'; x.onclick=()=>{ ed.infoImg=''; pintaII(); }; t.append(im,x); iz.append(t); }
+    else { const a=el('button','lbqe-add','＋ Imagen'); a.onclick=()=>ifi.click(); iz.append(a); }
+  };
+  const ponII=async f=>{ if(!f) return; try{ ed.infoImg=await encoger(f); }catch(e){ toast('Ese archivo no se pudo leer como imagen'); } pintaII(); };
+  ifi.onchange=()=>{ ponII(ifi.files[0]); ifi.value=''; };
+  iz.ondragover=e=>{ e.preventDefault(); iz.classList.add('over'); };
+  iz.ondragleave=()=>iz.classList.remove('over');
+  iz.ondrop=e=>{ e.preventDefault(); iz.classList.remove('over'); ponII(e.dataTransfer.files[0]); };
+  pintaII();
+  D.append(el('h3','','📖 Al responder (opcional): información extra y/o una imagen'), it, iz, ifi);
+  const pie=el('div','lb-pie'), no=el('button','','Cancelar'), ok=el('button','primary','Guardar pregunta');
+  no.onclick=async()=>{ if(await QLIBRO.soltar()){ sonar(); repintar(); } };
+  ok.onclick=async()=>{
+    const pares=ed.answers.map((a,i)=>({a:a.trim(),i})).filter(x=>x.a);
+    if(!ed.text.trim()) return toast('Escribe la pregunta');
+    if(pares.length<2) return toast('Pon al menos 2 respuestas');
+    if(!(ed.answers[ed.correct]||'').trim()) return toast('Marca como correcta una respuesta que no esté vacía');
+    const fin={...ed, text:ed.text.trim(), answers:pares.map(x=>x.a), correct:pares.findIndex(x=>x.i===ed.correct)};
+    const k=d.questions.findIndex(x=>x.id===fin.id); if(k>=0) d.questions[k]=fin; else d.questions.push(fin);
+    await guardaQ(d); qEd=null; sonar(); repintar(); toast('Pregunta guardada');
+  };
+  pie.append(no,ok); D.append(pie); D.scrollTop=0;
+  if(nueva) setTimeout(()=>ta.focus(),50);
+}
+/* Esc cierra el zoom o el catálogo */
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const z=document.querySelector('.qz-zoom,.qz-cat'); if(z){ z.remove(); e.stopImmediatePropagation(); }
+},true);
+/* sonido de clic en los botones de la pizarra (los de las fichas y el libro ya suenan por su cuenta) */
+document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b && !b.classList.contains('sinSonido') && b.closest('#quizWrap,.qz-cat,.qz-zoom')) play('click'); },true);
+
+/* =================== RED (anfitrión) — juego EN EQUIPO CON CORAZONES ===================
+   El equipo empieza con 3 corazones (1 jugador: 3 · 2 jugadores: 2 el primero y 1 el segundo · 3 jugadores: 1 cada uno).
+   Si el equipo gana la partida, el premio suma 2 corazones más.
+   En cada pregunta cada participante coloca sus corazones en las respuestas que quiera, pero el equipo tiene que
+   dejar siempre al menos una respuesta vacía. Al cerrar: solo vuelven a su dueño los corazones de la respuesta
+   correcta; los demás, y los que no se colocaron, se pierden. Tras una pregunta de Nivel 0 superada, el jugador
+   con menos corazones recibe uno (empate: al azar). Si el equipo se queda sin corazones, la partida acaba.
+   Al final, cada participante gana para la tienda tantos corazones como le queden al equipo. */
+const TOTAL_COR=3, PREMIO_GANAR=2;
+const judgeOn=()=>G.players.find(p=>p.on && p.role==='judge')||null;
+const partsOn=()=>(G.qparts||[]).map(id=>G.players.find(p=>p.id===id)).filter(p=>p && p.on);
+const esperaFin=c=>(c && (c.info||c.infoImg))?7000:4000;      // con información extra, más tiempo para leerla
+const PASO_REV=900;                                           // al cerrar, cada respuesta falsa cae con esta pausa
+const sinFin=()=>G.qfin==='sinfin';
+const totalPreg=()=>sinFin()?(G.qdeck?G.qdeck.questions.length:0):LADDER.length;
+const sinUsar=()=>G.qdeck?G.qdeck.questions.filter(q=>!G.qused.has(q.id)).length:0;
+const puestos=(c,id)=>(c.bets[id]||[]).reduce((a,b)=>a+(b||0),0);
+const libres=(c,id)=>(G.qh[id]||0)-puestos(c,id);
+const totalEquipo=()=>(G.qparts||[]).reduce((a,id)=>a+(G.qh[id]||0),0);
+function pickQ(level,ex){
+  const all=G.qdeck.questions.filter(q=>q.id!==ex);
+  if(!all.length) return G.qdeck.questions[0];
+  const pref=level===4?[4,3,2,1]:[level,...[1,2,3,4].filter(l=>l!==level).sort((a,b)=>Math.abs(a-level)-Math.abs(b-level))];
+  const filtros=sinFin()?[q=>!G.qused.has(q.id)]:[q=>!G.qused.has(q.id), ()=>true];   // en «sin fin» nunca se repite
+  for(const f of filtros) for(const l of pref){ const pool=all.filter(q=>(q.level||1)===l && f(q)); if(pool.length) return pool[Math.random()*pool.length|0]; }
+  return sinFin()?null:all[0];
+}
+function startQ(qid){
+  const n=G.qstep, nivelHueco=LADDER[n%LADDER.length];
+  const q=(qid && G.qdeck.questions.find(x=>x.id===qid)) || pickQ(nivelHueco,G.cur&&G.cur.qid);
+  if(!q){ G.qwon=true; G.qover=Date.now()+1500; return; }   // «sin fin»: no quedan preguntas
+  const level=q.level||1;                                    // se muestra el nivel real de la pregunta
+  G.qused.add(q.id);
+  const pares=q.answers.map((a,i)=>({a,i})).filter(x=>x.a.trim());
+  const orden=pares.map((_,k)=>k); if(!q.fixed) barajar(orden);
+  const answers=orden.map(k=>pares[k].a), correct=orden.findIndex(k=>pares[k].i===q.correct);
+  G.cur={key:uid(), qid:q.id, n, level, text:q.text, answers, correct, imgs:(q.imgs||[]).slice(0,MAXIMG), info:(q.info||'').trim(), infoImg:q.infoImg||'',
+    removed:[], bets:{}, conf:{}, closing:null, revealed:false, ok:null, late:false, kept:{}, lostN:0, bonus:null, at:0, allAt:0,
+    deadline:G.qtime?Date.now()+G.qtime*1000+1200:0};
+  guardaCache(G.cur.key,{text:q.text, answers, imgs:G.cur.imgs.slice()});
+}
+function finEquipo(){
+  const h=totalEquipo()+(G.qwon?PREMIO_GANAR:0);   // lo que queda al equipo, +2 si gana
+  (G.qparts||[]).forEach(id=>{ const p=G.players.find(x=>x.id===id); if(!p || G.qres.some(r=>r.id===id)) return;
+    p.hearts=(p.hearts||0)+h; G.qres.push({id, uid:uid(), hearts:h}); });
+}
+function endQuiz(){ G.phase='over'; G.cur=null; G.qover=0; finEquipo(); }
+/* cerrar: primero caen una a una las respuestas falsas (antes las que tienen menos corazones) y al final se revela */
+function cerrarQ(late){
+  const c=G.cur; if(!c || c.closing || c.revealed) return;
+  const cor=k=>Object.values(c.bets).reduce((a,b)=>a+((b||[])[k]||0),0);
+  const order=barajar(c.answers.map((_,k)=>k).filter(k=>k!==c.correct && !c.removed.includes(k))).sort((a,b)=>cor(a)-cor(b));
+  c.closing={start:Date.now(), late:!!late, order, manual:!!judgeOn(), n:0};   // con juez, tacha él una a una
+}
+/* fin de la partida: con juez, espera a que él pulse «Ver resultados»; sin juez, tras un rato */
+function terminaQ(c){ if(judgeOn()) G.qfinish=true; else G.qover=Date.now()+esperaFin(c)+1500; }
+function revealQ(late){
+  const c=G.cur;
+  c.revealed=true; c.at=Date.now(); c.late=!!late;
+  let antes=0;
+  (G.qparts||[]).forEach(id=>{ antes+=G.qh[id]||0; const k=(c.bets[id]||[])[c.correct]||0; c.kept[id]=k; G.qh[id]=k; });
+  const queda=totalEquipo(); c.lostN=antes-queda; c.ok=queda>0;
+  if(c.ok){
+    if(c.level===4){                                     // Nivel 0 superado: +1 al que menos tiene (empate: al azar)
+      const ids=G.qparts.filter(id=>G.players.some(p=>p.id===id));
+      const min=Math.min(...ids.map(id=>G.qh[id]||0)), cand=ids.filter(id=>(G.qh[id]||0)===min);
+      c.bonus=cand[Math.random()*cand.length|0]; G.qh[c.bonus]=(G.qh[c.bonus]||0)+1;
+    }
+    G.qstep++;
+    if(sinFin()?!sinUsar():G.qstep>=LADDER.length){ G.qwon=true; terminaQ(c); }
+  } else { G.qlost=true; terminaQ(c); }
+  const dd=qcache.get(c.key); if(dd){ dd.info=c.info; dd.infoImg=c.infoImg; }
+}
+async function startQuiz(){
+  if(!G || startQuiz.busy) return; startQuiz.busy=true;
+  try{
+    const d=await getQDeck(G.qdeckId||salaQ());
+    if(!d || !d.questions) return toast('Elige una baraja de preguntas');
+    const qs=d.questions.filter(qValida);
+    if(qs.length<2) return toast('Esa baraja necesita al menos 2 preguntas completas');
+    G.players=G.players.filter(p=>p.on || p.score>0);
+    const on=G.players.filter(p=>p.on);
+    on.filter(p=>p.role==='judge').slice(1).forEach(p=>p.role='player');
+    const parts=on.filter(p=>p.role!=='judge');
+    if(!parts.length) return toast('Hace falta al menos un participante');
+    if(parts.length>MAXPART) return toast(`Máximo ${MAXPART} participantes: alguien tiene que ser juez o esperar`);
+    G.players.forEach(p=>{ Object.assign(p,{secret:null, done:null, down:[], mark:null, norm:null}); });
+    G.modo='quiz'; G.qdeckId=d.id; G.qdeck={id:d.id, name:d.name, questions:qs, coverImg:d.coverImg}; G.qparts=parts.map(p=>p.id);
+    G.qh={}; parts.forEach((p,i)=>G.qh[p.id]=Math.floor(TOTAL_COR/parts.length)+(i<TOTAL_COR%parts.length?1:0));   // el reparto sobrante, a los primeros
+    G.qfin=$('qLargo')?.value==='sinfin'?'sinfin':'normal';
+    G.qused=new Set(); G.qtime=+($('qTime')?.value||0); G.qres=[]; G.qgame=uid(); G.qover=0;
+    G.qstep=0; G.qwon=false; G.qlost=false; G.qfinish=false; G.ff=true; G.sw=true;
+    G.round++; G.ev=null; G.turn=null; G.mode=null; G.podium=false; G.phase='play'; G.cur=null;
+    startQ(null); sync();
+  } finally { startQuiz.busy=false; }
+}
+/* ¿quedaría al menos una respuesta sin corazones si alguien pone uno en k? */
+function dejaHueco(c,k){
+  const vivas=c.answers.map((_,i)=>i).filter(i=>!c.removed.includes(i));
+  const ocupadas=new Set(vivas.filter(i=>Object.values(c.bets).some(b=>(b[i]||0)>0)));
+  ocupadas.add(k);
+  return ocupadas.size<vivas.length;
+}
+function quizAction(pid,m){
+  if(m.type==='qend'){ if(pid===myId && G.phase==='play'){ endQuiz(); sync(); } return; }
+  const c=G.cur; if(G.phase!=='play' || !c || G.qover) return;
+  const j=judgeOn(), isJ=!!j && j.id===pid, isP=(G.qparts||[]).includes(pid);
+  if(m.type==='qmark'){                                   // poner (d:+1) o quitar (d:-1) un corazón en la respuesta k
+    if(c.revealed || c.closing || !isP || c.conf[pid] || !Number.isInteger(m.k) || m.k<0 || m.k>=c.answers.length || c.removed.includes(m.k)) return;
+    const b=c.bets[pid]||(c.bets[pid]=c.answers.map(()=>0));
+    if(m.d===-1){ if(!(b[m.k]>0)) return; b[m.k]--; }
+    else { if(libres(c,pid)<=0 || !dejaHueco(c,m.k)) return; b[m.k]++; }
+    c.allAt=0;
+  } else if(m.type==='qclear'){                           // recoger todos mis corazones
+    if(c.revealed || c.closing || !isP || c.conf[pid]) return;
+    delete c.bets[pid]; c.allAt=0;
+  } else if(m.type==='qconf'){                            // confirmar: ya no se pueden mover sus corazones
+    if(c.revealed || c.closing || !isP || !(G.qh[pid]>0)) return;
+    c.conf[pid]=true;
+  } else if(m.type==='qreveal'){                          // el juez cierra
+    if(c.revealed || !isJ) return;
+    if(!c.closing) cerrarQ(false);
+    else if(c.closing.manual){ if(c.closing.n<c.closing.order.length) c.closing.n++; else revealQ(c.closing.late); }   // cada pulsación tacha una; la última muestra la correcta
+  } else if(m.type==='qlife'){
+    if(c.revealed || c.closing || !isP) return;
+    if(m.l==='ff'){
+      if(!G.ff || c.answers.length<=2 || c.removed.length) return;
+      G.ff=false;
+      const malas=barajar(c.answers.map((_,k)=>k).filter(k=>k!==c.correct));
+      c.removed=malas.slice(1);                           // queda la correcta y una falsa al azar
+      Object.values(c.bets).forEach(b=>c.removed.forEach(k=>b[k]=0));   // los corazones de las quitadas vuelven a su dueño
+      /* si ahora las dos que quedan tienen corazones, se recogen todos para que haya hueco */
+      const vivas=c.answers.map((_,i)=>i).filter(i=>!c.removed.includes(i));
+      if(vivas.every(i=>Object.values(c.bets).some(b=>(b[i]||0)>0))) c.bets={};
+      c.conf={}; c.allAt=0;                               // al cambiar las respuestas, todos vuelven a confirmar
+    } else if(m.l==='sw'){
+      if(!G.sw || (sinFin() && !sinUsar())) return;
+      G.sw=false; startQ(null);
+    } else return;
+  } else if(m.type==='qnext'){
+    if(!isJ || !c.revealed) return;
+    if(G.qfinish){ endQuiz(); sync(); return; }
+    if(!c.ok) return;
+    startQ(typeof m.qid==='string'?m.qid:null);
+  } else return;
+  sync();
+}
+/* el reloj del anfitrión: tiempo agotado, todos colocados, siguiente pregunta automática */
+setInterval(()=>{
+  if(!isHost || !G || G.modo!=='quiz' || G.phase!=='play') return;
+  const now=Date.now(), c=G.cur;
+  if(G.qfinish && !judgeOn()){ G.qfinish=false; G.qover=now+3000; }   // el juez se fue: se termina solo
+  if(G.qover){ if(now>=G.qover){ endQuiz(); sync(); } return; }
+  if(!c) return;
+  if(c.closing && !c.revealed){                            // las respuestas falsas van cayendo; al final, se revela
+    if(c.closing.manual && judgeOn()) return;             // el juez decide el ritmo
+    if(c.closing.manual){ c.closing.manual=false; c.closing.start=now-c.closing.n*PASO_REV; }   // el juez se fue: sigue solo
+    if(now>=c.closing.start+(c.closing.order.length+1)*PASO_REV){ revealQ(c.closing.late); sync(); }
+    return;
+  }
+  if(!c.revealed){
+    if(c.deadline && now>=c.deadline){ cerrarQ(true); sync(); return; }
+    const conCor=partsOn().filter(p=>(G.qh[p.id]||0)>0);
+    const listos=conCor.length>0 && conCor.every(p=>c.conf[p.id]);
+    if(!judgeOn() && listos){                              // sin juez: cuando todos han confirmado, se cierra en un momento
+      if(!c.allAt){ c.allAt=now; sync(); }
+      else if(now>=c.allAt+1200){ cerrarQ(false); sync(); }
+    } else if(c.allAt){ c.allAt=0; sync(); }
+  } else if(!judgeOn() && c.ok && now>=c.at+esperaFin(c)){ startQ(null); sync(); }
+},250);
+
+function quizView(id){
+  const c=G.cur, j=judgeOn(), now=Date.now();
+  return {
+    game:G.qgame, deck:G.qdeck?.name||'', cover:G.qdeck?.coverImg||'', judge:j?j.id:null, parts:G.qparts||[], over:G.phase==='over', ending:!!(G.qover||G.qfinish), finJuez:!!G.qfinish, res:G.qres||[], time:G.qtime||0,
+    step:G.qstep||0, sinfin:sinFin(), totalQ:totalPreg(), quedan:sinUsar(), won:!!G.qwon, lost:!!G.qlost, ff:G.ff!==false, sw:G.sw!==false, qh:G.qh||{}, total:totalEquipo(), premio:totalEquipo()+(G.qwon?PREMIO_GANAR:0), extra:G.qwon?PREMIO_GANAR:0,
+    cur:c?{key:c.key, n:c.n, level:c.level, nAns:c.answers.length, removed:c.removed, bets:c.bets, revealed:c.revealed, ok:c.ok, late:c.late,
+      kept:c.kept, lostN:c.lostN, bonus:c.bonus, listos:!!c.allAt, conf:c.conf,
+      closing:c.closing&&!c.revealed?{order:c.closing.order, t:now-c.closing.start, manual:!!c.closing.manual, n:c.closing.n}:null,
+      correct:(c.revealed || (j && j.id===id))?c.correct:null,
+      left:c.deadline&&!c.revealed&&!c.closing?Math.max(0,c.deadline-now):0, limit:c.deadline&&!c.revealed&&!c.closing?G.qtime*1000:0,
+      auto:c.revealed&&c.ok&&!j&&!G.qover?Math.max(0,c.at+esperaFin(c)-now):0}:null,
+    catalog:j && j.id===id && G.qdeck ? G.qdeck.questions.map(q=>({id:q.id, t:q.text.slice(0,160), l:q.level||1, u:G.qused.has(q.id), ni:(q.imgs||[]).length})) : null
+  };
+}
+
+/* ---- enganches con el juego de siempre ---- */
+const _action=action;
+action=function(pid,m){
+  if(!m || !G) return;
+  if(m.type==='role'){
+    const p=G.players.find(x=>x.id===pid);
+    if(!p || G.phase!=='lobby') return;
+    if(m.role==='judge'){ if(G.players.some(q=>q!==p && q.on && q.role==='judge')) return; p.role='judge'; } else p.role='player';
+    sync(); return;
+  }
+  if(G.modo==='quiz' && G.phase!=='lobby'){
+    if(m.type==='emote' || m.type==='react') return _action(pid,m);
+    if(typeof m.type==='string' && m.type[0]==='q') quizAction(pid,m);
+    return;
+  }
+  if(typeof m.type==='string' && /^q(mark|clear|conf|reveal|life|next|end)$/.test(m.type)) return;
+  return _action.apply(this,arguments);
+};
+const _advance=advance;
+advance=function(fromId){
+  if(G && G.modo==='quiz') return;
+  return _advance.apply(this,arguments);
+};
+const _checkEnd=checkEnd;
+checkEnd=function(){ if(G && G.modo==='quiz') return; return _checkEnd.apply(this,arguments); };
+const _viewFor=viewFor;
+viewFor=function(id){
+  const v=_viewFor(id);
+  v.modo=G.modo||'adivinar';
+  v.players.forEach((vp,i)=>{ const p=G.players[i]; if(!p) return;
+    Object.assign(vp,{role:p.role||'player', qstep:p.qstep||0, qout:!!p.qout, qdone:!!p.qdone, ff:p.ff!==false, sw:p.sw!==false}); });
+  if(v.modo==='quiz'){
+    if(G.phase==='lobby'){ const d=qall().find(x=>x.id===(G.qdeckId||salaQ())); v.qdeckName=d?d.name:''; v.qdeckCover=d&&d.coverImg||''; }
+    else v.quiz=quizView(id);
+  }
+  return v;
+};
+/* la pregunta (texto, respuestas e imágenes) se envía una sola vez a cada invitado */
+const _sync=sync;
+sync=function(){
+  if(G && G.modo==='quiz' && G.phase==='play' && G.cur){
+    const c=G.cur;
+    for(const conn of Object.values(G.conns)){
+      if(conn._qk===c.key) continue; conn._qk=c.key;
+      try{
+        conn.send({type:'qdata', key:c.key, text:c.text, answers:c.answers, n:c.imgs.length});
+        c.imgs.forEach((img,i)=>conn.send({type:'qimg', key:c.key, i, img}));
+      }catch(e){}
+    }
+    if(c.revealed && (c.info || c.infoImg)) for(const conn of Object.values(G.conns)){
+      if(conn._qi===c.key) continue; conn._qi=c.key;
+      try{ conn.send({type:'qinfo', key:c.key, text:c.info, img:c.infoImg}); }catch(e){}
+    }
+  }
+  return _sync.apply(this,arguments);
+};
+$('startBtn').onclick=()=> (G && G.modo==='quiz') ? startQuiz() : startRound();
+
+/* =================== PANTALLA (todos) =================== */
+const qcache=new Map();
+function guardaCache(key,d){ qcache.set(key,d); while(qcache.size>30) qcache.delete(qcache.keys().next().value); }
+window.qRecibir=function(m){
+  if(m.type==='qdata') guardaCache(m.key,{text:String(m.text||''), answers:(Array.isArray(m.answers)?m.answers:[]).slice(0,4).map(String), imgs:new Array(Math.max(0,Math.min(MAXIMG,m.n|0))).fill(null)});
+  else if(m.type==='qinfo'){ const d=qcache.get(m.key); if(d){ d.info=String(m.text||'').slice(0,600); d.infoImg=String(m.img||'').startsWith('data:image/')?m.img:''; } }
+  else if(m.type==='qimg'){ const d=qcache.get(m.key); if(d && m.i>=0 && m.i<d.imgs.length && String(m.img).startsWith('data:image/')) d.imgs[m.i]=m.img; }
+  if(view && view.quiz && view.quiz.cur && view.quiz.cur.key===m.key) renderQuiz();
+};
+const nodos=new Map();
+function imgNode(key,i,src){
+  const k=key+'|'+i; let n=nodos.get(k);
+  if(!n){ n=el('img'); n.src=src; n.alt=''; n.draggable=false; nodos.set(k,n); while(nodos.size>60) nodos.delete(nodos.keys().next().value); }
+  return n;
+}
+const W=el('div'); W.id='quizWrap'; $('game').append(W);
+
+const _apply=apply;
+apply=function(v){
+  const enQuiz=!!(v && v.modo==='quiz' && v.phase!=='lobby');
+  $('game').classList.toggle('quizMode',enQuiz);
+  if(enQuiz) return applyQuiz(v);
+  const r=_apply.apply(this,arguments);
+  if(v && v.phase==='lobby') decorarSala(v);
+  return r;
+};
+const _rgQ=renderGame;
+renderGame=function(){ if(view && view.modo==='quiz' && view.phase!=='lobby'){ renderQuiz(); return; } return _rgQ.apply(this,arguments); };
+/* Ctrl+Z (deshacer fichas) no tiene sentido en preguntas */
+addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey) && /^[zy]$/i.test(e.key) && $('game').classList.contains('quizMode')) e.stopImmediatePropagation(); },true);
+
+let vistoKey='', vistoRev='', vistoFin='', vistoJuego='', autoEnd=0, splashQ;
+const PASO_CAE=900;                                        // igual que PASO_REV del anfitrión
+let cierreIni=0, caidasPintadas=-1, caidasSonadas={};
+/* cuántas respuestas falsas han caído ya mientras se cierra la pregunta */
+const caidas=c=>!c || !c.closing ? 0 : c.closing.manual ? c.closing.n : Math.min(c.closing.order.length, Math.floor((performance.now()-cierreIni)/PASO_CAE));
+const corDe=p=>{ const i=corazonColor(p.color??0); i.className='qc'; i.title=p.name; return i; };
+function applyQuiz(v){
+  view=v; stopDeal(); clearTimeout(splashTimer);
+  const Q=v.quiz||{}, c=Q.cur, soyPart=(Q.parts||[]).includes(myId), tengo=(Q.qh||{})[myId]||0;
+  if(Q.game!==vistoJuego){ vistoJuego=Q.game; if(['confirm','reveal','zoom','podium'].includes($('modalBox').dataset.kind)) $('modal').classList.add('hidden'); }
+  show('game');
+  /* barra de tiempo del cartel de arriba (la pinta paintBar) */
+  v.turn=c && !c.revealed && (c.limit || (soyPart && tengo)) ? (soyPart?myId:'equipo') : null; v.limit=c?c.limit:0; v.mode=null;
+  turnEnd=performance.now()+(c?c.left:0); autoEnd=performance.now()+(c?c.auto:0);
+  if(c && c.closing) cierreIni=performance.now()-c.closing.t;
+  if(c && c.key!==vistoKey){
+    vistoKey=c.key; $('splash').innerHTML=''; clearTimeout(splashQ);
+    if(soyPart && tengo) play('turn');
+    else play('flip');
+  }
+  if(c && c.revealed && vistoRev!==c.key){ vistoRev=c.key; play(c.ok?'win':'fail'); }
+  (Q.res||[]).forEach(r=>{
+    if(r.id!==myId || !r.uid || profile.paid.includes(r.uid)) return;
+    profile.hearts+=r.hearts; profile.paid=profile.paid.concat(r.uid).slice(-60); saveProfile(); showWallet();
+    if(r.hearts) setTimeout(()=>toast(`+${r.hearts} ${r.hearts===1?'corazón':'corazones'} para tus ahorros`),1200);
+  });
+  if(Q.over && vistoFin!==Q.game){ vistoFin=Q.game; play('reveal'); }
+  renderQuiz();
+}
+function renderQuiz(){
+  const v=view, Q=v && v.quiz; if(!Q) return;
+  const c=Q.cur, soyPart=Q.parts.includes(myId), tengo=Q.qh[myId]||0, quedan=c&&soyPart?tengo-sumaMia(c):0;
+  if($('gameTag').dataset.q!==Q.game+'|'+(Q.cover?1:0)){ const t=portadaQ({coverImg:Q.cover},'qTag'); t.title=Q.deck; $('gameTag').replaceChildren(t); $('gameTag').dataset.q=Q.game+'|'+(Q.cover?1:0); }
+  $('banner').classList.toggle('mine',!!(c && !c.revealed && !c.closing && soyPart && tengo>0 && !c.conf[myId]));
+  $('banner').classList.remove('norms');
+  $('bannerText').textContent=Q.over?(Q.won?`🏆 ¡Superado con ${Q.total} ${Q.total===1?'corazón':'corazones'}!`:'🏁 Partida terminada'):!c?'⏳ Esperando…':
+    c.closing?'🥁 Revelando…':c.revealed?(c.ok?`✅ Sobreviven ${Q.total} ${Q.total===1?'corazón':'corazones'}`:'💔 El equipo se ha quedado sin corazones'):
+    soyPart?(tengo===0?'👀 Sin corazones: mira y anima':c.conf[myId]?'✔ Confirmado · esperando al resto':quedan>0?`❤ Coloca tus corazones (te quedan ${quedan})`:'❤ Pulsa «Confirmar» cuando lo tengas claro'):Q.judge===myId?'⚖️ El equipo está colocando corazones':'❤ El equipo está colocando corazones';
+  $('bannerSub').textContent=(c&&!Q.over?NIVEL[c.level]+' · ':'')+Q.deck+(Q.judge?' · ⚖️ con juez':'');
+  pintaJugadores(v,Q);
+  pintaZona(v,Q);
+}
+const sumaMia=c=>(c.bets[myId]||[]).reduce((a,b)=>a+(b||0),0);
+function cajaJugador(p,v,Q,tipo){
+  const c=Q.cur, tiene=Q.qh[p.id]||0, puestos=c&&c.bets[p.id]?c.bets[p.id].reduce((a,b)=>a+(b||0),0):0;
+  const box=el('div','player'+(p.on?'':' off')+(tipo==='juez'?' juez':'')+(tipo==='part'&&!tiene&&!Q.over?' qFuera':''));
+  box.style.setProperty('--pc',COLORES[p.color??0].c);
+  const mini=el('div','mini qMini');
+  if(tipo==='juez') mini.textContent='⚖️';
+  else if(tipo==='esp') mini.textContent='👁';
+  else { mini.textContent=(p.name||'?').trim().charAt(0).toUpperCase()||'?'; if(Q.over && Q.won) mini.append(el('span','qBadge','🏆')); }
+  const info=el('div','pinfo');
+  info.append(el('b','',`${p.name}${p.id===myId?' (tú)':''}`));
+  if(tipo==='part'){
+    /* sus corazones, del color que eligió; los ya colocados se ven apagados */
+    const fila=el('span','qCors');
+    for(let k=0;k<tiene;k++){ const h=corDe(p); if(c && !c.revealed && k>=tiene-puestos) h.classList.add('puesto'); fila.append(h); }
+    if(!tiene) fila.append(el('small','','sin corazones'));
+    info.append(fila);
+    if(c && !c.revealed && c.conf[p.id]) mini.append(el('span','qBadge','✔'));
+  } else info.append(el('span','soft',tipo==='juez'?'⚖️ Juez':'Mirando'));
+  if(!p.on) info.append(el('span','soft','desconectado'));
+  const em=emoRx[p.id];
+  if(em){ const bub=el('div','bubble emote'+(em.visto?' quieto':'')); em.visto=true; bub.append(em.nodo||(em.nodo=emoteImg(em.e))); box.append(bub); }
+  const re=reactions[p.id];
+  if(re){ const bub=el('div','bubble'+(re.visto?' quieto':'')); re.visto=true; bub.append(el('big','',REACTS[re.r][0]), REACTS[re.r][1]); box.append(bub); }
+  box.append(mini,info); return box;
+}
+function pintaJugadores(v,Q){
+  const P=$('players'); P.innerHTML='';
+  const parts=Q.parts.map(id=>v.players.find(p=>p.id===id)).filter(Boolean);
+  const juez=v.players.find(p=>p.id===Q.judge) || v.players.find(p=>p.role==='judge' && p.on && !Q.parts.includes(p.id));
+  const otros=v.players.filter(p=>p.on && p!==juez && !Q.parts.includes(p.id));
+  P.style.setProperty('--n',parts.length+(juez?1:0)+otros.length);
+  parts.forEach(p=>P.append(cajaJugador(p,v,Q,'part')));
+  if(juez || otros.length){ const s=el('div','qsep'); s.title='Juez'; P.append(s); }
+  if(juez) P.append(cajaJugador(juez,v,Q,'juez'));
+  otros.forEach(p=>P.append(cajaJugador(p,v,Q,'esp')));
+}
+const botonEmotes=()=>{ const b=el('button','sinSonido','😀 Emotes'); b.onclick=()=>$('emoteBtn').click(); return b; };
+function pintaZona(v,Q){
+  const y=W.scrollTop; W.innerHTML=''; const inn=el('div','qz-in'), med=el('div','qz-medio'), bajo=el('div','qz-bajo'); W.append(inn);
+  if(Q.over){ pintaFinal(inn,v,Q); W.scrollTop=y; return; }
+  const c=Q.cur, A=el('div','qz-acc');
+  if(!c){ med.append(el('div','qz-titulo','Esperando…')); A.append(botonEmotes()); bajo.append(A); inn.append(med,bajo); return; }
+  const isJ=Q.judge===myId, soyPart=Q.parts.includes(myId), tengo=Q.qh[myId]||0, quedan=soyPart?tengo-sumaMia(c):0;
+  const data=qcache.get(c.key);
+  const esc=el('div','qz-esc');
+  if(Q.sinfin){
+    const ini=Math.floor(c.n/10)*10, fin=Math.min(ini+10,Q.totalQ);
+    for(let k=ini;k<fin;k++){
+      let cls=''; if(k<c.n) cls+=' ok'; if(k===c.n) cls+=c.revealed?(c.ok?' ok':' mal'):' ya';
+      const i=el('i',cls); (k===c.n && c.level===4)?i.append(corazonQ()):i.append(String(k+1)); esc.append(i);
+    }
+    esc.append(el('i','qzTot','/ '+Q.totalQ));
+  } else LADDER.forEach((l,k)=>{
+    let cls=l===4?'esp':''; if(k<c.n) cls+=' ok'; if(k===c.n) cls+=c.revealed?(c.ok?' ok':' mal'):' ya';
+    const i=el('i',cls); l===4?i.append(corazonQ()):i.append(String(k+1)); i.title=`Pregunta ${k+1} · ${NIVEL[l]}`; esc.append(i);
+  });
+  esc.append(Object.assign(el('span'),{id:'qzReloj'}));
+  inn.append(esc, med, bajo);
+  if(!data){ med.append(el('div','qz-titulo','Cargando pregunta…')); A.append(botonEmotes()); bajo.append(A); return; }
+  if(c.revealed && (data.info || data.infoImg)){
+    const f=el('div','qz-info');
+    if(data.infoImg){ const b=el('button','qz-img sola'); b.append(imgNode(c.key,'i',data.infoImg)); b.title='Ampliar'; b.onclick=()=>zoomImgs([data.infoImg],0); f.append(b); }
+    if(data.info) f.append(el('p','qz-infoTxt',data.info));
+    med.append(f);
+  } else if(data.imgs.length){
+    const g=el('div','qz-imgs'+(data.imgs.length===1?' una':''));
+    data.imgs.forEach((src,i)=>{
+      const b=el('button','qz-img');
+      if(src){ b.append(imgNode(c.key,i,src)); b.title='Ampliar'; b.onclick=()=>{ const l=data.imgs.filter(Boolean); zoomImgs(l,l.indexOf(src)); }; }
+      else { b.textContent='…'; b.disabled=true; }
+      g.append(b);
+    });
+    med.append(g);
+  } else {
+    const t=el('div','qz-titulo'); t.append(...nivelNodos(c.level)); med.append(t);
+  }
+  bajo.append(el('div','qz-preg',data.text));
+  /* respuestas: pulsar pone uno de tus corazones; «−» lo quita */
+  const R=el('div','qz-resps'), puedo=!c.revealed && !c.closing && soyPart && tengo>0 && !c.conf[myId];
+  const caidasYa=c.closing?c.closing.order.slice(0,caidas(c)):[]; caidasPintadas=caidasYa.length;
+  for(let i=1;i<=caidasYa.length;i++){ const k=c.key+'|'+i; if(!caidasSonadas[k]){ caidasSonadas[k]=1; play('flip'); break; } }
+  const ocupadas=new Set(), vivas=data.answers.map((_,i)=>i).filter(i=>!c.removed.includes(i));
+  Object.values(c.bets).forEach(b=>b.forEach((n,i)=>{ if(n>0) ocupadas.add(i); }));
+  data.answers.forEach((t,k)=>{
+    const quit=c.removed.includes(k), b=el('button','qz-r');
+    b.append(el('b','',LETRAS[k]+':'), el('span','',t));
+    const caja=el('span','qz-cor');
+    Q.parts.forEach(id=>{ const n=(c.bets[id]||[])[k]||0, p=v.players.find(x=>x.id===id); if(!p) return; for(let i=0;i<n;i++) caja.append(corDe(p)); });
+    if(caja.childNodes.length) b.append(caja);
+    const mios=(c.bets[myId]||[])[k]||0;
+    if(puedo && mios>0){
+      const menos=el('span','qz-menos','−'); menos.title='Quitar uno de tus corazones de aquí';
+      menos.onclick=e=>{ e.stopPropagation(); play('click'); send({type:'qmark',k,d:-1}); };
+      b.append(menos);
+    }
+    if(quit) b.classList.add('quitada');
+    if(!c.revealed && mios>0) b.classList.add('marcada');
+    if(caidasYa.includes(k) || (c.revealed && k!==c.correct && !quit)) { b.classList.add('cae'); if(caja.childNodes.length) b.classList.add('conCor'); }
+    if(c.revealed && k===c.correct) b.classList.add('buena');
+    if(c.revealed && k!==c.correct && caja.childNodes.length) b.classList.add('mala');
+    if(!c.revealed && c.correct===k) b.classList.add('pista');          // solo le llega al juez
+    const llena=!ocupadas.has(k) && ocupadas.size>=vivas.length-1;     // ponerla aquí dejaría todas cubiertas
+    b.disabled=!puedo || quit;                         // (no se desactiva del todo para poder pulsar «−»)
+    if(puedo && (quedan<=0 || llena)) b.classList.add('lleno');
+    if(puedo && llena && quedan>0) b.title='Hay que dejar al menos una respuesta sin corazones';
+    b.onclick=()=>{ if(quedan<=0) return; if(llena) return toast('Hay que dejar al menos una respuesta sin corazones'); send({type:'qmark',k,d:1}); };
+    R.append(b);
+  });
+  bajo.append(R);
+  /* una sola línea de alto fijo (no mueve nada): solo dice algo tras revelar */
+  let st='';
+  if(c.revealed){
+    if(c.bonus){ const bo=v.players.find(p=>p.id===c.bonus); if(bo) st+=`❤ +1 para ${bo.id===myId?'ti':bo.name} por el Nivel 0`; }
+    const sig=el('div','qz-estado');
+    if(st) sig.append(st+(Q.ending||Q.judge?'':' · '));
+    if(Q.ending) sig.append(st?' · ':'', (Q.won?'🏆 ¡Superadas!':'Fin de la partida')+(Q.finJuez&&!isJ?' · esperando al juez…':''));
+    else if(!Q.judge) sig.append('Siguiente en ', Object.assign(el('b','','3'),{id:'qzCuenta'}), ' s');
+    else if(!isJ) sig.append(st?' · ':'','Esperando al juez…');
+    bajo.append(sig);
+  } else bajo.append(el('div','qz-estado',''));
+  if(soyPart){
+    const r=el('button','','↺ Recoger'); r.disabled=!(puedo && sumaMia(c)>0); r.onclick=()=>send({type:'qclear'});
+    const ok=el('button','primary qzConf',c.conf[myId]?'✔ Confirmado':'✔ Confirmar'); ok.disabled=!(puedo);
+    ok.onclick=async()=>{ const q=tengo-sumaMia(c);
+      if(q>0 && !await confirmar(`Te ${q===1?'queda 1 corazón':'quedan '+q+' corazones'} sin colocar y se ${q===1?'perderá':'perderán'}.`,'Confirmar igualmente','Seguir colocando')) return;
+      send({type:'qconf'}); };
+    A.append(r,ok);
+  }
+  if(isJ){
+    const quedanCaer=c.closing?c.closing.order.length-c.closing.n:0;
+    const r=el('button','primary qzRev',!c.closing?'👁 Revelar':quedanCaer>0?'✖ Tachar una':'✔ Ver la correcta');
+    r.disabled=c.revealed; r.onclick=()=>send({type:'qreveal'});
+    const az=el('button','qzSig',Q.finJuez?'🏁 Ver resultados':'🎲 Siguiente'), ca=el('button','','📚 Catálogo');
+    az.disabled=!(c.revealed && (Q.finJuez || (c.ok && !Q.ending))); ca.disabled=!(c.revealed && c.ok && !Q.ending);
+    az.onclick=()=>send({type:'qnext'}); ca.onclick=()=>abrirCatalogo(Q,{n:Q.step, level:LADDER[Q.step%LADDER.length]});
+    A.append(r,az,ca);
+  }
+  A.append(botonEmotes());
+  if(soyPart){                                           /* comodines del equipo, a la derecha de Emotes */
+    const libre=!c.revealed && !c.closing && !Q.ending && tengo>0;
+    const b1=el('button','qcomA'+(Q.ff?'':' usado'),'✂️ 50:50'), b2=el('button','qcomA'+(Q.sw?'':' usado'),'🔄 Cambiar');
+    b1.disabled=!(libre && Q.ff && c.nAns>2 && !c.removed.length); b2.disabled=!(libre && Q.sw && (!Q.sinfin || Q.quedan>0));
+    b1.title=Q.ff?'Comodín del equipo: quita respuestas falsas y deja la correcta y otra':'El equipo ya usó el 50:50';
+    b2.title=Q.sw?'Comodín del equipo: otra pregunta del mismo nivel':'El equipo ya cambió una pregunta';
+    b1.onclick=async()=>{ if(await confirmar('Se quitarán respuestas incorrectas y quedarán la correcta y una falsa. Es un comodín del equipo: solo se puede usar una vez por partida.','Usar 50:50','Cancelar')) send({type:'qlife',l:'ff'}); };
+    b2.onclick=async()=>{ if(await confirmar('Saldrá otra pregunta del mismo nivel y los corazones vuelven a sus dueños. Es un comodín del equipo: solo se puede usar una vez por partida.','Cambiar','Cancelar')) send({type:'qlife',l:'sw'}); };
+    A.append(b1,b2);
+  }
+  bajo.append(A);
+  W.scrollTop=y;
+  tickQ();
+}
+function pintaFinal(inn,v,Q){
+  const med=el('div','qz-medio'), bajo=el('div','qz-bajo'); inn.append(med,bajo);
+  const t=el('div','qz-titulo');
+  t.append(Q.won?'🏆 ¡Victoria del equipo!':'🏁 Fin de la partida',
+    el('small','',Q.won?`Superadas ${Q.sinfin?'las '+Q.step:'las '+LADDER.length} preguntas con ${Q.total} ${Q.total===1?'corazón':'corazones'}`:`Respondisteis bien ${Q.step} de ${Q.sinfin?Q.totalQ:LADDER.length}`));
+  med.append(t);
+  const h=Q.premio??Q.total, caja=el('div','qz-final');
+  const f=el('div','qz-fila yo'), s=el('span');
+  f.append(el('b','',h?'Cada participante gana':'El equipo se quedó sin corazones'));
+  if(h){ s.append(String(h)); s.append(heart()); s.append('para la tienda'+(Q.extra?` (${Q.total} + ${Q.extra} por ganar)`:'')); }
+  f.append(s); caja.append(f);
+  Q.parts.map(id=>v.players.find(p=>p.id===id)).filter(Boolean).forEach(p=>{
+    const fila=el('div','qz-fila'+(p.id===myId?' yo':'')), cs=el('span','qCors');
+    const n=Q.qh[p.id]||0; for(let k=0;k<n;k++) cs.append(corDe(p)); if(!n) cs.append(el('small','','sin corazones'));
+    fila.append(el('b','',`${p.name}${p.id===myId?' (tú)':''}`), cs); caja.append(fila);
+  });
+  bajo.append(caja);
+  const A=el('div','qz-acc');
+  if(isHost){
+    const otra=el('button','primary','🔁 Otra partida'); otra.onclick=()=>startQuiz();
+    const sala=el('button','','⚙️ Volver a la sala'); sala.onclick=()=>{ G.phase='lobby'; G.cur=null; G.qover=0; G.ev=null; sync(); };
+    A.append(otra,sala);
+  } else A.append(el('p','qz-sig','Esperando a quien creó la sala…'));
+  A.append(botonEmotes());
+  const sal=el('button','','🚪 '+(isHost?'Cerrar la partida':'Abandonar')); sal.onclick=leave; A.append(sal);
+  bajo.append(A);
+}
+function tickQ(){
+  const c=view && view.quiz && view.quiz.cur;
+  if(c && c.closing && !c.closing.manual){ const n=caidas(c); if(n!==caidasPintadas){ renderQuiz(); return; } }
+  const s=$('qzCuenta'); if(s) s.textContent=Math.max(0,Math.ceil((autoEnd-performance.now())/1000));
+  const r=$('qzReloj'); if(r) r.textContent=view && view.limit && view.turn ? '⏱ '+Math.max(0,Math.ceil((turnEnd-performance.now())/1000))+' s' : '';
+}
+setInterval(()=>{ if($('game').classList.contains('quizMode')) tickQ(); },100);
+
+function abrirCatalogo(Q,next){
+  document.querySelector('.qz-cat')?.remove();
+  const ov=el('div','overlay qz-cat'), box=el('div','box qz-catBox'); ov.append(box);
+  let filtro=next.level;
+  const fl=el('div','lb-conmuta'), list=el('div','qz-catList');
+  const pinta=()=>{
+    fl.innerHTML=''; [0,...ORDEN_NIV].forEach(l=>{ const b=el('button',filtro===l?'on':''); b.append(...(l?nivelNodos(l):['Todas'])); b.onclick=()=>{ filtro=l; pinta(); }; fl.append(b); });
+    list.innerHTML='';
+    const qs=(Q.catalog||[]).filter(q=>!filtro || q.l===filtro).sort((a,b)=>a.u-b.u);
+    if(!qs.length) list.append(el('p','soft','No hay preguntas de este nivel en la baraja.'));
+    qs.forEach(q=>{
+      const b=el('button',q.u?'usada':''); b.append(el('span','',q.t), el('small','',`${NIVEL[q.l]}${q.ni?' · 🖼 '+q.ni:''}${q.u?' · ya ha salido':''}`));
+      b.onclick=()=>{ ov.remove(); send({type:'qnext',qid:q.id}); };
+      list.append(b);
+    });
+  };
+  const x=el('button','','Cerrar'); x.onclick=()=>ov.remove();
+  ov.onclick=e=>{ if(e.target===ov) ov.remove(); };
+  box.append(el('h2','','📚 Elegir la siguiente pregunta'), el('p','soft',`Pregunta ${next.n+1} · le toca ${NIVEL[next.level]}`), fl, list, x);
+  document.body.append(ov); pinta();
+}
+
+function zoomImgs(list,i){
+  if(!list.length) return;
+  i=Math.max(0,i);
+  const ov=el('div','overlay qz-zoom'), im=el('img'), cont=el('span'), bar=el('div','qz-zbar');
+  const pinta=()=>{ im.src=list[i]; cont.textContent=`${i+1} / ${list.length}`; };
+  if(list.length>1){
+    const a=el('button','','◀'), b=el('button','','▶');
+    a.onclick=()=>{ i=(i-1+list.length)%list.length; pinta(); }; b.onclick=()=>{ i=(i+1)%list.length; pinta(); };
+    bar.append(a,cont,b);
+  }
+  const x=el('button','','✕ Cerrar'); x.onclick=()=>ov.remove(); bar.append(x);
+  ov.onclick=e=>{ if(e.target===ov || e.target===im) ov.remove(); };
+  ov.append(im,bar); document.body.append(ov); pinta();
+}
+
+/* =================== SALA DE ESPERA =================== */
+function decorarSala(v){
+  const quiz=v.modo==='quiz', list=v.players.filter(p=>p.on);
+  let ml=$('lobbyModo');
+  if(!ml){ ml=el('div','panel hoja'); ml.id='lobbyModo'; $('lobbyList').closest('.panel').before(ml); }
+  ml.innerHTML='';
+  ml.append(el('b','',quiz?'❓ Modalidad: Preguntas':'🃏 Modalidad: Adivinar'));
+  if(quiz){
+    $('lobbyTag').innerHTML='';
+    { const pb=el('p','soft qdkSala'); if(v.qdeckName){ pb.append(portadaQ({coverImg:v.qdeckCover},'qdkIco'),'Baraja de preguntas: '+v.qdeckName); } else pb.append('Aún no hay baraja de preguntas elegida'); ml.append(pb); }
+    ml.append(el('p','soft',`Elige tu papel junto a tu nombre: participante (máx. ${MAXPART}) o juez (máx. 1, opcional).`));
+    const np=list.filter(p=>p.role!=='judge').length;
+    if(np>MAXPART) ml.append(el('p','aviso',`⚠ Hay ${np} participantes y el máximo es ${MAXPART} (y 1 juez).`));
+    const rows=[...$('lobbyList').children], hayJuez=list.some(p=>p.role==='judge');
+    list.forEach((p,i)=>{
+      const row=rows[i]; if(!row) return;
+      const juez=p.role==='judge';
+      if(p.id===myId){
+        const b=el('button','rolBtn'+(juez?' juez':''),juez?'⚖️ Juez':'🎓 Participante');
+        b.title=juez?'Pulsa para ser participante':hayJuez?'Ya hay un juez':'Pulsa para ser el juez';
+        b.disabled=!juez && hayJuez;
+        b.onclick=()=>send({type:'role',role:juez?'player':'judge'});
+        row.append(b);
+      } else row.append(el('span','rolTag'+(juez?' juez':''),juez?'⚖️ Juez':'🎓 Participante'));
+    });
+  }
+  if(isHost) controlesSala(v);
+}
+function controlesSala(v){
+  const hc=$('hostControls'); if(!hc) return;
+  let sel=$('qModoSel');
+  if(!sel){
+    sel=el('div','lb-conmuta'); sel.id='qModoSel';
+    const a=el('button','','🃏 Adivinar'), q=el('button','','❓ Preguntas'); a.dataset.m='adivinar'; q.dataset.m='quiz';
+    [a,q].forEach(b=>b.onclick=()=>{ if(!G || G.phase!=='lobby') return; G.modo=b.dataset.m; if(!qall().some(d=>d.id===G.qdeckId)) G.qdeckId=salaQ(); sync(); });
+    sel.append(a,q); hc.prepend(sel);
+    const qo=el('div'); qo.id='quizOpts';
+    const lt=el('label','opt'), st=el('select'); st.id='qTime';
+    [[0,'Sin tiempo'],[15,'15 segundos'],[30,'30 segundos'],[45,'45 segundos'],[60,'1 minuto'],[90,'1 minuto y medio']].forEach(([s,t])=>st.append(new Option(t,s)));
+    st.value=lsGet(LS_TIME)||'0'; if(!st.value) st.value='0';
+    st.onchange=()=>lsSet(LS_TIME,st.value);
+    lt.append('⏱️ Tiempo por pregunta', st);
+    const ll=el('label','opt'), sl=el('select'); sl.id='qLargo';
+    sl.append(new Option('10 preguntas','normal'), new Option('♾️ Sin fin (todas las de la baraja)','sinfin'));
+    sl.value=lsGet('qeqQuizLargo')==='sinfin'?'sinfin':'normal'; sl.onchange=()=>lsSet('qeqQuizLargo',sl.value);
+    ll.append('🎯 Partida', sl);
+    const L=el('div','qDeckList'); L.id='qDeckList';
+    qo.append(ll, lt, el('h3','','Baraja de preguntas'), L,
+      el('p','soft qReglas','Juego en equipo (máx. 3 participantes): el equipo tiene 3 corazones repartidos. En cada pregunta colocáis vuestros corazones en las respuestas (dejando al menos una vacía); solo sobreviven los de la correcta. Si acabáis sin corazones, se termina. Los que queden al final, +2 si ganáis, los gana cada participante. Con juez, el juez cierra y elige la siguiente pregunta.'));
+    hc.querySelector(':scope > .row').before(qo);
+  }
+  const quiz=v.modo==='quiz';
+  hc.classList.toggle('modoQuiz',quiz);
+  sel.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===(quiz?'quiz':'adivinar')));
+  $('startBtn').textContent=quiz?'Empezar partida':'Empezar ronda';
+  if(quiz){
+    if(!G.qdeckId) G.qdeckId=salaQ();
+    const L=$('qDeckList'), yy=L.scrollTop; L.innerHTML='';
+    qall().forEach(d=>{
+      const b=el('button','qdk'+(d.id===G.qdeckId?' sel':''));
+      const tx=el('span','qdkTx'); tx.append(el('b','',d.name), el('small','',d.questions?nPreg(d.questions.filter(qValida).length):''));
+      b.append(portadaQ(d,'qdkIco'), tx);
+      b.onclick=()=>{ G.qdeckId=d.id; lsSet(LS_SEL,d.id); sync(); };
+      L.append(b);
+    });
+    L.scrollTop=yy;
+  }
+}
+
+cargaQ().then(qRemoto);
+})();
+</script>
+
 </body>
 </html>
