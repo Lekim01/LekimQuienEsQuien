@@ -462,6 +462,11 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .tagAviso{color:#8a3a1a!important;min-height:1.2em;margin:4px 0 0}
 @media (max-width:640px){.box.infoWide .infoCols{flex-direction:column}.tagList{height:150px}}
 .bubble.quieto,.bubble.quieto img{animation:none!important;transition:none!important}
+
+/* ---- Fichas giradas apagadas pero visibles (opción) ---- */
+.downFaded .card.down .inner{transform:none}
+.downFaded .card.down .front{filter:brightness(.6) grayscale(.45)}
+.downFaded .card.down .back{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible;opacity:.38}
 </style>
 </head>
 <body>
@@ -711,7 +716,7 @@ const loading={};
 async function getDeck(id){
   const d=allDecks().find(d=>d.id===id);
   if(!d || d.cards) return d;
-  if(!loading[d.id]) loading[d.id]=fetch(encodeURIComponent(d.file)).then(r=>r.json()).then(j=>{
+  if(!loading[d.id]) loading[d.id]=fetch(encodeURIComponent(d.file),{cache:'no-cache'}).then(r=>r.json()).then(j=>{
     if(!validCards(j)) throw 0;
     d.cards=j.cards; d.norms=String(j.norms||''); d.coverImg=(typeof j.coverImg==='string'&&j.coverImg.startsWith('data:image/'))?j.coverImg:undefined;
     if(j.name && j.name!=='Mi baraja') d.name=String(j.name).slice(0,30);
@@ -793,11 +798,21 @@ function stripNames(cards,text){
   return n;
 }
 let draft;
+let snapDraft='';
+const estadoDraft=()=>JSON.stringify({n:$('deckName').value.trim(),no:$('deckNorms').value.trim(),c:draft.cards,cv:draft.coverImg||null});
+async function guardarSilencioso(){
+  if(!draft || !draft.cards.length) return;
+  const e=estadoDraft(); if(e===snapDraft) return;
+  draft.norms=$('deckNorms').value.trim(); draft.name=$('deckName').value.trim()||'Mi baraja';
+  try{ await dbOp('readwrite',s=>s.put(draft)); }catch(x){ toast('No se pudo guardar en el navegador. Exporta la baraja.'); return; }
+  memory=memory.filter(d=>d.id!==draft.id).concat(structuredClone(draft));
+  picked=true; await loadDecks(draft.id); snapDraft=e; $('deleteDeck').classList.remove('hidden');
+}
 function openEditor(deck){
   draft = deck ? structuredClone(deck) : {id:uid(), name:'', cards:[]};
   if(draft.remote||draft.builtin){ draft.id=uid(); delete draft.remote; delete draft.builtin; delete draft.file; }  // los del juego se editan como copia
   $('deleteDeck').classList.toggle('hidden',!memory.some(d=>d.id===draft.id));
-  $('deckName').value=draft.name; $('deckNorms').value=draft.norms||''; renderEditor(); show('edit');
+  $('deckName').value=draft.name; $('deckNorms').value=draft.norms||''; renderEditor(); snapDraft=memory.some(d=>d.id===draft.id)?estadoDraft():''; show('edit');
 }
 function renderEditor(){
   $('editor').innerHTML=''; $('coverClear').classList.toggle('hidden',!draft.coverImg);
@@ -822,7 +837,7 @@ function renderEditor(){
     left.onclick=()=>moveCard(i,i-1); right.onclick=()=>moveCard(i,i+1);
     const note=el('button',(c.info||(c.tags&&c.tags.length))?'has':'','📝'); note.title='Descripción (opcional)';
     note.onclick=()=>editInfo(c);
-    nav.append(left,el('span','soft',String(i+1)),note,right);
+    nav.append(el('span','soft',String(i+1)),note);
     d.append(img,inp,star,del,nav); $('editor').append(d);
   });
 }
@@ -860,7 +875,7 @@ function editInfo(c){
   const fila=el('div','row'); fila.append(inp,add);
   der.append(cont, lista, fila, aviso);
   ok.onclick=()=>{ anade(); c.info=t.value.trim(); if(!c.info) delete c.info;
-    if(tags.length) c.tags=tags; else delete c.tags; closeBox(); renderEditor(); };
+    if(tags.length) c.tags=tags; else delete c.tags; closeBox(); renderEditor(); guardarSilencioso(); };
   const cols=el('div','infoCols'); cols.append(izq,der);
   box.append(cols, ok); pinta();
 }
@@ -936,7 +951,7 @@ $('deleteDeck').onclick=async()=>{
   await dbOp('readwrite',s=>s.delete(draft.id)); memory=memory.filter(d=>d.id!==draft.id);
   await loadDecks(); show('home');
 };
-$('backHome').onclick=()=>show('home');
+$('backHome').onclick=async()=>{ await guardarSilencioso(); show('home'); };
 $('newDeck').onclick=()=>openEditor();
 $('editDeck').onclick=async()=>{ const d=await getDeck($('deckSelect').value); d?openEditor(d):toast('Primero crea una baraja'); };
 $('lobbyDeck').onchange=()=>{ if(G) setTag(); };
@@ -1130,9 +1145,10 @@ function action(pid,m){
   sync();
 }
 function finish(p,win,late,guess){
-  const pts=win?(G.winners++?1:2):0;   // el primero que acierta se lleva 2
+  const N=Math.max(2,G.players.filter(q=>q.secret!=null && q.on!==false).length);
+  const pos=win?++G.winners:0, pts=win?Math.max(1,N-pos+1):0;   // con N jugadores: 1.º N puntos, 2.º N-1… mínimo 1
   p.done=win?'won':'lost'; p.score+=pts; p.hearts=(p.hearts||0)+pts;
-  G.ev={uid:uid(), n:++G.evN, name:p.name, id:p.id, card:p.secret, guess:guess??null, win, late, pts};
+  G.ev={uid:uid(), n:++G.evN, name:p.name, id:p.id, card:p.secret, guess:guess??null, win, late, pts, pos};
   advance(p.id);
 }
 
@@ -1452,7 +1468,7 @@ function reveal(ev){
   $('modal').classList.remove('hidden'); play('reveal');
   setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal' || $('modalBox')!==box) return; inD.classList.add('spin'); inD.classList.remove('espera'); },1000);
   setTimeout(()=>{ revealHold=null; ok.disabled=false; if(view) renderGame(); },2050);
-  setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal') return; plus.classList.add('show'); msg.textContent=ev.win?(ev.pts>1?'¡El primero en acertar!':'¡Adivinado!'):ev.late?'Se acabó el tiempo':'Ha fallado'; play(ev.win?'win':'fail'); },2050);
+  setTimeout(()=>{ if($('modalBox').dataset.kind!=='reveal') return; plus.classList.add('show'); msg.textContent=ev.win?(ev.pos===1?'¡El primero en acertar!':`¡Adivinado! (${ev.pos}.º)`):ev.late?'Se acabó el tiempo':'Ha fallado'; play(ev.win?'win':'fail'); },2050);
 }
 $('passBtn').onclick=()=>send(view.mode==='ask'?{type:'pass'}:{type:'choose',mode:'ask'});
 $('guessBtn').onclick=()=>{
@@ -1936,7 +1952,7 @@ loadDecks().then(loadRemote);
     });
   };
   async function pedirCerrar(){   // ✕ / Esc / clic fuera: si se está editando, se pregunta antes de perder los cambios
-    if(editando){ if(await confirmar('Si sales ahora se perderán los cambios que no hayas guardado.','Salir sin guardar','Seguir editando')) $('backHome').click(); return; }
+    if(editando){ await guardarSilencioso(); $('backHome').click(); return; }
     cerrar();
   }
   function cerrar(){ abierto = false; raiz.classList.add('hidden'); L.classList.remove('lb-abierto'); yaAbierto = false; }
@@ -2075,7 +2091,7 @@ loadDecks().then(loadRemote);
     et.remove();
     izq.replaceChildren(...todos.filter(n => n !== tx && n !== et));
     const bF = el('button','on','🃏 Fichas'), bN = el('button','','📜 Normas'), cm = el('div','lb-conmuta');
-    const ver = n => { bF.classList.toggle('on', !n); bN.classList.toggle('on', n); $('editor').classList.toggle('hidden', n); nor.classList.toggle('hidden', !n); sonido('click'); };
+    const ver = n => { guardarSilencioso(); bF.classList.toggle('on', !n); bN.classList.toggle('on', n); $('editor').classList.toggle('hidden', n); nor.classList.toggle('hidden', !n); sonido('click'); };
     bF.onclick = () => ver(false); bN.onclick = () => ver(true); cm.append(bF, bN);
     fila.classList.add('lb-botones');
     der.replaceChildren(cm, $('editor'), nor, fila);
@@ -2182,6 +2198,12 @@ loadDecks().then(loadRemote);
   sm.value = profile.secretMode || 'always';
   sm.onchange = () => { profile.secretMode = sm.value; saveProfile(); if(view && view.phase !== 'lobby') renderGame(); };
   fs.append(sm); fs.style.display = 'block'; fs.style.marginTop = '12px'; pS.append(fs);
+  const fv = el('label','',''); fv.append('🃏 Fichas giradas ');
+  const sv = el('select'); [['hidden','Ocultas (se ve el dorso)'],['faded','Apagadas (se siguen viendo)']].forEach(([v,tx]) => { const o = el('option','',tx); o.value = v; sv.append(o); });
+  const aplicaGiradas = () => document.body.classList.toggle('downFaded', profile.downMode === 'faded');
+  sv.value = profile.downMode || 'hidden'; aplicaGiradas();
+  sv.onchange = () => { profile.downMode = sv.value; saveProfile(); aplicaGiradas(); };
+  fv.append(sv); fv.style.display = 'block'; fv.style.marginTop = '12px'; pS.append(fv);
   titulo.after(tabs); tabs.after(pS); pS.after(pE); pE.after(sal);
   const ver = e => { bS.classList.toggle('on', !e); bE.classList.toggle('on', e); pS.classList.toggle('hidden', e); pE.classList.toggle('hidden', !e); if(e) pintarEmotes(); };
   bS.onclick = () => ver(false); bE.onclick = () => ver(true);
