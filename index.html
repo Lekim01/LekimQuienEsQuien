@@ -467,10 +467,15 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .downFaded .card.down .inner{transform:none}
 .downFaded .card.down .front{filter:brightness(.55) grayscale(.5);opacity:.75}
 .downFaded .card.down .back{display:none}
-#tagFilter{display:block;width:100%;margin:0 0 10px;padding:.5em;background:linear-gradient(#5a3820,#3a2212);color:#f0e2c2;border:2px solid #c9a24b;border-radius:10px;font-family:Georgia,serif;font-weight:700}
+#tagBar{display:flex;gap:8px;margin:0 0 10px}#tagBar.hidden{display:none}
+#tagDel{flex:none;padding:.5em .8em;background:linear-gradient(#7a2a20,#4a1610);color:#f6dcc8;border:2px solid #c9a24b;border-radius:10px;font-family:Georgia,serif;font-weight:700;cursor:pointer}
+#tagFilter{display:block;flex:1;min-width:0;margin:0;padding:.5em;background:linear-gradient(#5a3820,#3a2212);color:#f0e2c2;border:2px solid #c9a24b;border-radius:10px;font-family:Georgia,serif;font-weight:700}
 #tagFilter option{background:#3a2212;color:#f0e2c2}
-#tagFilter.hidden{display:none}
+
 .edit[hidden]{display:none!important}
+
+body{--apag:.55}
+.downFaded .card.down .front{filter:brightness(var(--apag)) grayscale(.5)!important;opacity:.75}
 </style>
 </head>
 <body>
@@ -520,7 +525,7 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
     <p class="soft">El orden de aquí es el del tablero. Arrastra las imágenes.
       <button id="sortBtn" style="margin-left:6px;padding:.2em .8em">Ordenar A-Z</button></p>
     <p class="soft" id="count"></p>
-    <select id="tagFilter" class="hidden" title="Mostrar solo las fichas con una etiqueta"></select>
+    <div id="tagBar" class="hidden"><select id="tagFilter" title="Mostrar solo las fichas con una etiqueta"></select><button id="tagDel" type="button" title="Quitar esta etiqueta de todas las fichas">🗑 Quitar de todas</button></div>
     <div id="editor"></div>
   </div>
   <div class="row">
@@ -825,7 +830,7 @@ function renderEditor(){
     const nombres=Object.keys(cuenta).sort((a,b)=>a.localeCompare(b,'es')), sf=$('tagFilter');
     if(!nombres.includes(tagSel)) tagSel='';
     sf.innerHTML=''; sf.append(new Option(`🏷 Todas las fichas (${draft.cards.length})`,''));
-    nombres.forEach(n=>sf.append(new Option(`${n} (${cuenta[n]})`,n))); sf.value=tagSel; sf.classList.toggle('hidden',!nombres.length); }
+    nombres.forEach(n=>sf.append(new Option(`${n} (${cuenta[n]})`,n))); sf.value=tagSel; $('tagBar').classList.toggle('hidden',!nombres.length); $('tagDel').style.display=tagSel?'':'none'; }
   $('editor').innerHTML=''; $('coverClear').classList.toggle('hidden',!draft.coverImg);
   $('count').textContent=`${draft.cards.length} fichas · Pulsa ★ para elegir el emblema`;
   editTag();
@@ -926,6 +931,7 @@ async function addFiles(list){
   if(failed) toast(`${failed} archivo(s) no se pudieron leer como imagen`);
 }
 $('tagFilter').onchange=e=>{ tagSel=e.target.value; renderEditor(); };
+$('tagDel').onclick=async()=>{ const t=tagSel; if(!t) return; const n=draft.cards.filter(c=>(c.tags||[]).includes(t)).length; if(!await confirmar(`Se quitará la etiqueta «${t}» de ${n} ficha${n===1?'':'s'}.`,'Quitar','Cancelar')) return; draft.cards.forEach(c=>{ if(c.tags){ c.tags=c.tags.filter(x=>x!==t); if(!c.tags.length) delete c.tags; } }); tagSel=''; renderEditor(); guardarSilencioso(); };
 $('coverBtn').onclick=()=>$('coverFile').click();
 $('coverClear').onclick=()=>{ delete draft.coverImg; renderEditor(); };
 $('coverFile').onchange=e=>{
@@ -2103,12 +2109,12 @@ loadDecks().then(loadRemote);
     nor.append(el('p','soft','Una norma por línea. Cada jugador recibirá una al azar en el Modo normas.'), tx);
     tx.removeAttribute('rows'); tx.style.margin = '0';
     et.remove();
-    izq.replaceChildren(...todos.filter(n => n !== tx && n !== et && n.id !== 'tagFilter'));
+    izq.replaceChildren(...todos.filter(n => n !== tx && n !== et && n.id !== 'tagBar'));
     const bF = el('button','on','🃏 Fichas'), bN = el('button','','📜 Normas'), cm = el('div','lb-conmuta');
-    const ver = n => { guardarSilencioso(); bF.classList.toggle('on', !n); bN.classList.toggle('on', n); $('editor').classList.toggle('hidden', n); $('tagFilter').style.display = n ? 'none' : ''; nor.classList.toggle('hidden', !n); sonido('click'); };
+    const ver = n => { guardarSilencioso(); bF.classList.toggle('on', !n); bN.classList.toggle('on', n); $('editor').classList.toggle('hidden', n); $('tagBar').style.display = n ? 'none' : ''; nor.classList.toggle('hidden', !n); sonido('click'); };
     bF.onclick = () => ver(false); bN.onclick = () => ver(true); cm.append(bF, bN);
     fila.classList.add('lb-botones');
-    der.replaceChildren(cm, $('tagFilter'), $('editor'), nor, fila);
+    der.replaceChildren(cm, $('tagBar'), $('editor'), nor, fila);
     izq.scrollTop = 0; der.scrollTop = 0;
     entrarEdicion.et = et; entrarEdicion.tx = tx;
   }
@@ -2218,6 +2224,15 @@ loadDecks().then(loadRemote);
   sv.value = profile.downMode || 'hidden'; aplicaGiradas();
   sv.onchange = () => { profile.downMode = sv.value; saveProfile(); aplicaGiradas(); };
   fv.append(sv); fv.style.display = 'block'; fv.style.marginTop = '12px'; pS.append(fv);
+  const fo = el('label','',''); fo.append('🌑 Oscuridad de las fichas apagadas ');
+  const so = el('input'); so.type = 'range'; so.min = 5; so.max = 90; so.step = 5; so.style.cssText = 'width:100%;margin-top:6px';
+  const lvl = () => profile.downDark == null ? 45 : profile.downDark;
+  so.value = lvl();
+  const aplicaOscuro = () => document.body.style.setProperty('--apag', (1 - lvl() / 100).toFixed(2));
+  so.oninput = () => { profile.downDark = +so.value; saveProfile(); aplicaOscuro(); };
+  aplicaOscuro(); fo.append(so); fo.style.display = 'block'; fo.style.marginTop = '12px'; pS.append(fo);
+  const muestraO = () => { fo.style.display = profile.downMode === 'faded' ? 'block' : 'none'; };
+  sv.addEventListener('change', muestraO); muestraO();
   titulo.after(tabs); tabs.after(pS); pS.after(pE); pE.after(sal);
   const ver = e => { bS.classList.toggle('on', !e); bE.classList.toggle('on', e); pS.classList.toggle('hidden', e); pE.classList.toggle('hidden', !e); if(e) pintarEmotes(); };
   bS.onclick = () => ver(false); bE.onclick = () => ver(true);
