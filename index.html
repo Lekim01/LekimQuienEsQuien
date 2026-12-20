@@ -467,6 +467,10 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
 .downFaded .card.down .inner{transform:none}
 .downFaded .card.down .front{filter:brightness(.6) grayscale(.45)}
 .downFaded .card.down .back{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible;opacity:.38}
+#tagFilter{display:block;width:100%;margin:0 0 10px;padding:.5em;background:linear-gradient(#5a3820,#3a2212);color:#f0e2c2;border:2px solid #c9a24b;border-radius:10px;font-family:Georgia,serif;font-weight:700}
+#tagFilter option{background:#3a2212;color:#f0e2c2}
+#tagFilter.hidden{display:none}
+.edit[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -513,9 +517,10 @@ h3{font-size:.95rem;margin:14px 0 0;color:var(--accent)}
       <input id="stripText" placeholder="Texto a quitar de los nombres (ej. _retrato)">
       <button id="stripBtn">Quitar de todos</button>
     </div>
-    <p class="soft">El orden de aquí es el del tablero. Arrastra las imágenes o usa ◀ ▶.
+    <p class="soft">El orden de aquí es el del tablero. Arrastra las imágenes.
       <button id="sortBtn" style="margin-left:6px;padding:.2em .8em">Ordenar A-Z</button></p>
     <p class="soft" id="count"></p>
+    <select id="tagFilter" class="hidden" title="Mostrar solo las fichas con una etiqueta"></select>
     <div id="editor"></div>
   </div>
   <div class="row">
@@ -798,7 +803,7 @@ function stripNames(cards,text){
   return n;
 }
 let draft;
-let snapDraft='';
+let snapDraft='', tagSel='';
 const estadoDraft=()=>JSON.stringify({n:$('deckName').value.trim(),no:$('deckNorms').value.trim(),c:draft.cards,cv:draft.coverImg||null});
 async function guardarSilencioso(){
   if(!draft || !draft.cards.length) return;
@@ -809,12 +814,18 @@ async function guardarSilencioso(){
   picked=true; await loadDecks(draft.id); snapDraft=e; $('deleteDeck').classList.remove('hidden');
 }
 function openEditor(deck){
+  tagSel='';
   draft = deck ? structuredClone(deck) : {id:uid(), name:'', cards:[]};
   if(draft.remote||draft.builtin){ draft.id=uid(); delete draft.remote; delete draft.builtin; delete draft.file; }  // los del juego se editan como copia
   $('deleteDeck').classList.toggle('hidden',!memory.some(d=>d.id===draft.id));
   $('deckName').value=draft.name; $('deckNorms').value=draft.norms||''; renderEditor(); snapDraft=memory.some(d=>d.id===draft.id)?estadoDraft():''; show('edit');
 }
 function renderEditor(){
+  { const cuenta={}; draft.cards.forEach(c=>(c.tags||[]).forEach(t=>cuenta[t]=(cuenta[t]||0)+1));
+    const nombres=Object.keys(cuenta).sort((a,b)=>a.localeCompare(b,'es')), sf=$('tagFilter');
+    if(!nombres.includes(tagSel)) tagSel='';
+    sf.innerHTML=''; sf.append(new Option(`🏷 Todas las fichas (${draft.cards.length})`,''));
+    nombres.forEach(n=>sf.append(new Option(`${n} (${cuenta[n]})`,n))); sf.value=tagSel; sf.classList.toggle('hidden',!nombres.length); }
   $('editor').innerHTML=''; $('coverClear').classList.toggle('hidden',!draft.coverImg);
   $('count').textContent=`${draft.cards.length} fichas · Pulsa ★ para elegir el emblema`;
   editTag();
@@ -838,6 +849,7 @@ function renderEditor(){
     const note=el('button',(c.info||(c.tags&&c.tags.length))?'has':'','📝'); note.title='Descripción (opcional)';
     note.onclick=()=>editInfo(c);
     nav.append(el('span','soft',String(i+1)),note);
+    if(tagSel && !(c.tags||[]).includes(tagSel)) d.hidden=true;
     d.append(img,inp,star,del,nav); $('editor').append(d);
   });
 }
@@ -913,6 +925,7 @@ async function addFiles(list){
   renderEditor();
   if(failed) toast(`${failed} archivo(s) no se pudieron leer como imagen`);
 }
+$('tagFilter').onchange=e=>{ tagSel=e.target.value; renderEditor(); };
 $('coverBtn').onclick=()=>$('coverFile').click();
 $('coverClear').onclick=()=>{ delete draft.coverImg; renderEditor(); };
 $('coverFile').onchange=e=>{
@@ -2089,12 +2102,12 @@ loadDecks().then(loadRemote);
     nor.append(el('p','soft','Una norma por línea. Cada jugador recibirá una al azar en el Modo normas.'), tx);
     tx.removeAttribute('rows'); tx.style.margin = '0';
     et.remove();
-    izq.replaceChildren(...todos.filter(n => n !== tx && n !== et));
+    izq.replaceChildren(...todos.filter(n => n !== tx && n !== et && n.id !== 'tagFilter'));
     const bF = el('button','on','🃏 Fichas'), bN = el('button','','📜 Normas'), cm = el('div','lb-conmuta');
-    const ver = n => { guardarSilencioso(); bF.classList.toggle('on', !n); bN.classList.toggle('on', n); $('editor').classList.toggle('hidden', n); nor.classList.toggle('hidden', !n); sonido('click'); };
+    const ver = n => { guardarSilencioso(); bF.classList.toggle('on', !n); bN.classList.toggle('on', n); $('editor').classList.toggle('hidden', n); $('tagFilter').style.display = n ? 'none' : ''; nor.classList.toggle('hidden', !n); sonido('click'); };
     bF.onclick = () => ver(false); bN.onclick = () => ver(true); cm.append(bF, bN);
     fila.classList.add('lb-botones');
-    der.replaceChildren(cm, $('editor'), nor, fila);
+    der.replaceChildren(cm, $('tagFilter'), $('editor'), nor, fila);
     izq.scrollTop = 0; der.scrollTop = 0;
     entrarEdicion.et = et; entrarEdicion.tx = tx;
   }
